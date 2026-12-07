@@ -1,0 +1,43 @@
+{
+  "name": "utilmo-realtor-assistant",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Utilmo AI — Assistant immobilier: multi-tenant realtor lead-capture assistant (separate app; does not touch the production support assistant).",
+  "type": "module",
+  "engines": { "node": ">=20.12" },
+  "scripts": {
+    "dev": "tsx scripts/dev-server.ts",
+    "build": "npm run build:widget && npm run build:app",
+    "build:widget": "vite build --config vite.widget.config.ts",
+    "build:app": "vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p apps/tsconfig.json",
+    "test": "vitest run",
+    "worker": "tsx scripts/run-worker.ts",
+    "migrate": "tsx src/server/migrate.ts"
+  },
+  "dependencies": {
+    "libphonenumber-js": "^1.13.17",
+    "lucide-react": "^1.78.0",
+    "pg": "^8.23.1",
+    "preact": "^11.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.2.17",
+    "@netlify/functions": "^6.1.1",
+    "@types/node": "^26.6.6",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "autoprefixer": "^10.7.0",
+    "postcss": "^8.5.33",
+    "tailwindcss": "^3.4.19",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.1"
+  }
+}

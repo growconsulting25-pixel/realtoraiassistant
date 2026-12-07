@@ -1,0 +1,728 @@
+{
+  "version": "1.0",
+  "market": "Quebec",
+  "publication_status": "draft_pending_review",
+  "note": "Suggested official reference homepages; not individually verified. Review and replace with article-level URLs before publication.",
+  "articles": [
+    {
+      "id": "faq-001",
+      "topic": "buyer",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.oaciq.com/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Comment acheter une propriété ?",
+        "answer": "Définissez votre budget et vos critères, vérifiez votre financement, visitez des propriétés et discutez des étapes de la promesse d’achat avec votre courtier."
+      },
+      "en": {
+        "question": "How do I buy a home?",
+        "answer": "Define your budget and criteria, explore financing, visit properties and discuss the offer process with your broker."
+      },
+      "suggested_intent": "buyer"
+    },
+    {
+      "id": "faq-002",
+      "topic": "financing",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.cmhc-schl.gc.ca/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Dois-je avoir une préapprobation ?",
+        "answer": "Une préapprobation peut vous aider à établir votre budget, mais ne garantit pas le financement final."
+      },
+      "en": {
+        "question": "Do I need preapproval?",
+        "answer": "Preapproval can help establish your budget but does not guarantee final financing."
+      },
+      "suggested_intent": "buyer"
+    },
+    {
+      "id": "faq-003",
+      "topic": "financing",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.cmhc-schl.gc.ca/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Quelle mise de fonds faut-il ?",
+        "answer": "Le montant dépend du prix, du type de propriété et des règles de financement applicables. Un spécialiste hypothécaire pourra confirmer les exigences actuelles."
+      },
+      "en": {
+        "question": "How much down payment do I need?",
+        "answer": "The amount depends on price, property type and applicable financing rules. A mortgage professional can confirm current requirements."
+      },
+      "suggested_intent": "buyer"
+    },
+    {
+      "id": "faq-004",
+      "topic": "financing",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.cmhc-schl.gc.ca/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Puis-je acheter sans mise de fonds ?",
+        "answer": "Les options dépendent de votre situation et des règles du prêteur. Il faut faire vérifier toute stratégie de financement par un spécialiste."
+      },
+      "en": {
+        "question": "Can I buy with no down payment?",
+        "answer": "Options depend on your situation and lender rules. Have a mortgage professional verify any proposed financing strategy."
+      },
+      "suggested_intent": "buyer"
+    },
+    {
+      "id": "faq-005",
+      "topic": "buyer",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.cnq.org/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Quels frais prévoir à l’achat ?",
+        "answer": "Prévoyez notamment les frais de notaire, d’inspection, les droits de mutation et les ajustements applicables. Les montants varient."
+      },
+      "en": {
+        "question": "What closing costs should I expect?",
+        "answer": "Budget for notary fees, inspection, transfer duties and applicable adjustments. Amounts vary."
+      },
+      "suggested_intent": "buyer"
+    },
+    {
+      "id": "faq-006",
+      "topic": "buyer",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.oaciq.com/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Puis-je visiter une maison ?",
+        "answer": "Je peux recueillir une demande de visite. Le courtier devra confirmer les disponibilités."
+      },
+      "en": {
+        "question": "Can I tour a home?",
+        "answer": "I can collect a viewing request. The broker must confirm availability."
+      },
+      "suggested_intent": "visit"
+    },
+    {
+      "id": "faq-007",
+      "topic": "buyer",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.oaciq.com/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Puis-je offrir moins que le prix demandé ?",
+        "answer": "Une offre peut différer du prix affiché. Votre courtier pourra vous conseiller selon les circonstances."
+      },
+      "en": {
+        "question": "Can I offer below asking price?",
+        "answer": "An offer may differ from the listed price. Your broker can advise based on the circumstances."
+      },
+      "suggested_intent": "buyer"
+    },
+    {
+      "id": "faq-008",
+      "topic": "buyer",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.oaciq.com/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Dois-je faire inspecter la maison ?",
+        "answer": "Une inspection préachat est généralement recommandée pour mieux connaître l’état de la propriété. Discutez des conditions avec votre courtier."
+      },
+      "en": {
+        "question": "Should I get a home inspection?",
+        "answer": "A pre-purchase inspection is generally recommended to better understand the property condition. Discuss conditions with your broker."
+      },
+      "suggested_intent": "buyer"
+    },
+    {
+      "id": "faq-009",
+      "topic": "buyer",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.oaciq.com/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Qu’est-ce qu’une promesse d’achat ?",
+        "answer": "C’est un document présentant les conditions proposées pour une transaction. Demandez au courtier de vous expliquer ses effets avant de signer."
+      },
+      "en": {
+        "question": "What is an offer to purchase?",
+        "answer": "It sets out proposed transaction terms. Ask your broker to explain its effects before signing."
+      },
+      "suggested_intent": "buyer"
+    },
+    {
+      "id": "faq-010",
+      "topic": "buyer",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.oaciq.com/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Qu’est-ce qu’une contre-proposition ?",
+        "answer": "Elle propose des modifications aux conditions de la transaction. Le courtier peut expliquer les délais et effets applicables."
+      },
+      "en": {
+        "question": "What is a counteroffer?",
+        "answer": "It proposes changes to transaction terms. Your broker can explain applicable deadlines and effects."
+      },
+      "suggested_intent": "buyer"
+    },
+    {
+      "id": "faq-011",
+      "topic": "representation",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.oaciq.com/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Dois-je signer un contrat de courtage achat ?",
+        "answer": "Les modalités de représentation dépendent de votre situation et des règles applicables. Votre courtier peut vous expliquer le contrat et les obligations."
+      },
+      "en": {
+        "question": "Do I need a buyer brokerage agreement?",
+        "answer": "Representation depends on your situation and applicable rules. Your broker can explain the agreement and obligations."
+      },
+      "suggested_intent": "buyer"
+    },
+    {
+      "id": "faq-012",
+      "topic": "buyer",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.oaciq.com/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Puis-je acheter avant de vendre ?",
+        "answer": "Cela dépend notamment de votre financement et des conditions de transaction. Discutez des scénarios avec votre courtier et votre prêteur."
+      },
+      "en": {
+        "question": "Can I buy before selling?",
+        "answer": "It depends on financing and transaction conditions. Discuss scenarios with your broker and lender."
+      },
+      "suggested_intent": "buyer"
+    },
+    {
+      "id": "faq-013",
+      "topic": "market",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.centris.ca/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Est-ce le bon moment pour acheter ?",
+        "answer": "Cela dépend de vos objectifs, de votre budget et du marché local. Le courtier peut analyser des données récentes."
+      },
+      "en": {
+        "question": "Is now a good time to buy?",
+        "answer": "It depends on your goals, budget and local market. Your broker can review recent data."
+      },
+      "suggested_intent": "buyer"
+    },
+    {
+      "id": "faq-014",
+      "topic": "seller",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.centris.ca/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Combien vaut ma maison ?",
+        "answer": "Une analyse de valeur tient compte des comparables, du secteur et des caractéristiques de la propriété. Le courtier pourra préparer une estimation personnalisée."
+      },
+      "en": {
+        "question": "What is my home worth?",
+        "answer": "A value analysis considers comparable sales, location and property features. Your broker can prepare a personalized estimate."
+      },
+      "suggested_intent": "valuation"
+    },
+    {
+      "id": "faq-015",
+      "topic": "seller",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.oaciq.com/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Combien coûte un courtier ?",
+        "answer": "La rémunération et les services dépendent des modalités convenues avec le courtier. Je peux lui transmettre votre question."
+      },
+      "en": {
+        "question": "How much does a broker charge?",
+        "answer": "Fees and services depend on the agreed terms. I can pass your question to the broker."
+      },
+      "suggested_intent": "seller"
+    },
+    {
+      "id": "faq-016",
+      "topic": "seller",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.centris.ca/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Combien de temps faut-il pour vendre ?",
+        "answer": "Les délais varient selon la demande, le prix, le secteur et la propriété. Aucun délai ne peut être garanti."
+      },
+      "en": {
+        "question": "How long does selling take?",
+        "answer": "Timing varies with demand, price, location and property features. No timeline can be guaranteed."
+      },
+      "suggested_intent": "seller"
+    },
+    {
+      "id": "faq-017",
+      "topic": "seller",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.oaciq.com/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Dois-je rénover avant de vendre ?",
+        "answer": "Certaines améliorations peuvent aider la présentation, mais le retour sur investissement n’est pas garanti. Le courtier peut vous aider à prioriser."
+      },
+      "en": {
+        "question": "Should I renovate before selling?",
+        "answer": "Some improvements may help presentation, but returns are not guaranteed. Your broker can help prioritize."
+      },
+      "suggested_intent": "seller"
+    },
+    {
+      "id": "faq-018",
+      "topic": "seller",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.oaciq.com/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Quels documents dois-je préparer ?",
+        "answer": "Selon le dossier, préparez certificat de localisation, comptes de taxes, factures de travaux et documents de copropriété. Le courtier précisera la liste."
+      },
+      "en": {
+        "question": "What documents should I prepare?",
+        "answer": "Depending on the property, gather the location certificate, tax bills, renovation invoices and co-ownership documents. Your broker can confirm the list."
+      },
+      "suggested_intent": "seller"
+    },
+    {
+      "id": "faq-019",
+      "topic": "seller",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.oaciq.com/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Qu’est-ce que la déclaration du vendeur ?",
+        "answer": "Elle sert à communiquer les renseignements connus sur l’état et l’historique de la propriété. Le courtier pourra vous aider à la comprendre."
+      },
+      "en": {
+        "question": "What is the seller declaration?",
+        "answer": "It communicates known information about the condition and history of the property. Your broker can help explain it."
+      },
+      "suggested_intent": "seller"
+    },
+    {
+      "id": "faq-020",
+      "topic": "seller",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.oaciq.com/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Comment afficher ma propriété sur Centris ?",
+        "answer": "Votre courtier peut expliquer ses services de mise en marché et les modalités de diffusion."
+      },
+      "en": {
+        "question": "How do I list on Centris?",
+        "answer": "Your broker can explain marketing services and listing distribution arrangements."
+      },
+      "suggested_intent": "seller"
+    },
+    {
+      "id": "faq-021",
+      "topic": "rental",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.tal.gouv.qc.ca/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Puis-je vendre une propriété louée ?",
+        "answer": "Une vente peut être possible, mais les droits des locataires et les obligations applicables doivent être respectés. Faites valider le dossier."
+      },
+      "en": {
+        "question": "Can I sell a tenanted property?",
+        "answer": "A sale may be possible, subject to tenant rights and applicable obligations. Have the circumstances reviewed."
+      },
+      "suggested_intent": "seller"
+    },
+    {
+      "id": "faq-022",
+      "topic": "investor",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.centris.ca/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Quel immeuble est le plus rentable ?",
+        "answer": "La rentabilité dépend du prix, des revenus, des dépenses, du financement et du risque. Aucun type ne garantit un rendement."
+      },
+      "en": {
+        "question": "Which property is most profitable?",
+        "answer": "Profitability depends on price, income, expenses, financing and risk. No property type guarantees returns."
+      },
+      "suggested_intent": "investor"
+    },
+    {
+      "id": "faq-023",
+      "topic": "investor",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.centris.ca/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Comment analyser un plex ?",
+        "answer": "Examinez les revenus, dépenses, baux, état du bâtiment, réserves et financement. Une analyse personnalisée est nécessaire."
+      },
+      "en": {
+        "question": "How do I analyze a multiplex?",
+        "answer": "Review income, expenses, leases, condition, reserves and financing. A personalized analysis is needed."
+      },
+      "suggested_intent": "investor"
+    },
+    {
+      "id": "faq-024",
+      "topic": "investor",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.centris.ca/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Comment calculer le cash-flow ?",
+        "answer": "Le flux de trésorerie correspond généralement aux encaissements moins les décaissements, dont les dépenses et le service de la dette. Prévoyez les imprévus."
+      },
+      "en": {
+        "question": "How do I calculate cash flow?",
+        "answer": "Cash flow generally means cash received minus cash paid, including expenses and debt service. Allow for unexpected costs."
+      },
+      "suggested_intent": "investor"
+    },
+    {
+      "id": "faq-025",
+      "topic": "investor",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.oaciq.com/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Pouvez-vous trouver des immeubles hors marché ?",
+        "answer": "Cela dépend des services et du réseau du courtier. Je peux lui transmettre vos critères."
+      },
+      "en": {
+        "question": "Can you find off-market deals?",
+        "answer": "That depends on your broker’s services and network. I can pass along your criteria."
+      },
+      "suggested_intent": "investor"
+    },
+    {
+      "id": "faq-026",
+      "topic": "investor",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.oaciq.com/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Puis-je acheter un immeuble commercial ?",
+        "answer": "Le courtier devra confirmer son champ de pratique et les services disponibles pour votre projet."
+      },
+      "en": {
+        "question": "Can I buy commercial property?",
+        "answer": "The broker will need to confirm their practice scope and available services for your project."
+      },
+      "suggested_intent": "investor"
+    },
+    {
+      "id": "faq-027",
+      "topic": "investor",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.tal.gouv.qc.ca/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Puis-je acheter un immeuble avec des locataires ?",
+        "answer": "Cela peut être possible; les baux et droits des locataires doivent être pris en compte. Consultez un professionnel pour votre situation."
+      },
+      "en": {
+        "question": "Can I buy a building with tenants?",
+        "answer": "It may be possible; leases and tenant rights must be considered. Consult a professional about your circumstances."
+      },
+      "suggested_intent": "investor"
+    },
+    {
+      "id": "faq-028",
+      "topic": "tax",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.canada.ca/en/revenue-agency.html",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Qu’est-ce que le CELIAPP ?",
+        "answer": "Le CELIAPP est un régime d’épargne destiné aux acheteurs admissibles d’une première habitation. Vérifiez les conditions et plafonds actuels auprès de l’ARC."
+      },
+      "en": {
+        "question": "What is the FHSA?",
+        "answer": "The FHSA is a savings arrangement for eligible first-time home buyers. Check current eligibility and limits with the CRA."
+      },
+      "suggested_intent": "buyer"
+    },
+    {
+      "id": "faq-029",
+      "topic": "tax",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.canada.ca/en/revenue-agency.html",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Qu’est-ce que le RAP ?",
+        "answer": "Le RAP permet, sous conditions, de retirer des sommes d’un REER pour un achat admissible. Vérifiez les règles et remboursements actuels auprès de l’ARC."
+      },
+      "en": {
+        "question": "What is the HBP?",
+        "answer": "The HBP permits qualifying RRSP withdrawals for an eligible purchase under certain conditions. Check current rules and repayments with the CRA."
+      },
+      "suggested_intent": "buyer"
+    },
+    {
+      "id": "faq-030",
+      "topic": "tax",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.revenuquebec.ca/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Qu’est-ce que la taxe de bienvenue ?",
+        "answer": "Il s’agit des droits de mutation immobilière. Le montant dépend notamment de la municipalité et de la base applicable; vérifiez auprès de la municipalité."
+      },
+      "en": {
+        "question": "What is the welcome tax?",
+        "answer": "It refers to property transfer duties. The amount depends on the municipality and applicable tax base; check with the municipality."
+      },
+      "suggested_intent": "buyer"
+    },
+    {
+      "id": "faq-031",
+      "topic": "transaction",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.cnq.org/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Quel est le rôle du notaire ?",
+        "answer": "Le notaire intervient notamment dans la préparation et la formalisation de la transaction et les vérifications juridiques pertinentes."
+      },
+      "en": {
+        "question": "What does the notary do?",
+        "answer": "The notary helps prepare and formalize the transaction and carries out relevant legal checks."
+      },
+      "suggested_intent": "general"
+    },
+    {
+      "id": "faq-032",
+      "topic": "transaction",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.oaciq.com/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Qu’est-ce qu’un certificat de localisation ?",
+        "answer": "Un document préparé par un arpenteur-géomètre qui décrit la situation de l’immeuble. Le courtier ou le notaire peut préciser les exigences du dossier."
+      },
+      "en": {
+        "question": "What is a certificate of location?",
+        "answer": "A document prepared by a land surveyor describing the property’s situation. Your broker or notary can clarify transaction requirements."
+      },
+      "suggested_intent": "general"
+    },
+    {
+      "id": "faq-033",
+      "topic": "transaction",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.oaciq.com/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Qu’est-ce que la garantie légale ?",
+        "answer": "Elle concerne certaines protections prévues par la loi. Les effets et exclusions dépendent du contrat et de la situation; consultez un professionnel."
+      },
+      "en": {
+        "question": "What is the legal warranty?",
+        "answer": "It concerns certain protections under law. Effects and exclusions depend on the contract and circumstances; consult a professional."
+      },
+      "suggested_intent": "general"
+    },
+    {
+      "id": "faq-034",
+      "topic": "condo",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.oaciq.com/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Copropriété divise ou indivise ?",
+        "answer": "Ces formes de copropriété présentent des droits, obligations et modalités de financement différents. Faites vérifier les documents applicables."
+      },
+      "en": {
+        "question": "Divided or undivided co-ownership?",
+        "answer": "These ownership structures have different rights, obligations and financing arrangements. Have the relevant documents reviewed."
+      },
+      "suggested_intent": "buyer"
+    },
+    {
+      "id": "faq-035",
+      "topic": "buyer",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.oaciq.com/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Puis-je acheter une construction neuve ?",
+        "answer": "Oui, mais les contrats, taxes, garanties et conditions peuvent différer. Votre courtier et votre notaire peuvent expliquer les particularités du projet."
+      },
+      "en": {
+        "question": "Can I buy new construction?",
+        "answer": "Yes, but contracts, taxes, warranties and conditions may differ. Your broker and notary can explain project-specific details."
+      },
+      "suggested_intent": "buyer"
+    },
+    {
+      "id": "faq-036",
+      "topic": "buyer",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.oaciq.com/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Puis-je acheter si je ne suis pas citoyen canadien ?",
+        "answer": "L’admissibilité dépend notamment de votre statut et des règles en vigueur. Faites vérifier votre situation avant de vous engager."
+      },
+      "en": {
+        "question": "Can I buy if I am not a Canadian citizen?",
+        "answer": "Eligibility depends on factors including status and current rules. Have your circumstances verified before committing."
+      },
+      "suggested_intent": "buyer"
+    },
+    {
+      "id": "faq-037",
+      "topic": "listing",
+      "status": "draft_pending_review",
+      "source_reference": "https://www.centris.ca/",
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Cette propriété est-elle toujours disponible ?",
+        "answer": "Je ne peux confirmer la disponibilité sans information à jour. Je peux transmettre votre demande au courtier."
+      },
+      "en": {
+        "question": "Is this property still available?",
+        "answer": "I cannot confirm availability without current information. I can pass your inquiry to the broker."
+      },
+      "suggested_intent": "visit"
+    },
+    {
+      "id": "faq-038",
+      "topic": "broker",
+      "status": "draft_pending_review",
+      "source_reference": null,
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Quels secteurs desservez-vous ?",
+        "answer": "Consultez les secteurs vérifiés dans le profil du courtier. Si votre secteur n’y figure pas, je peux transmettre votre demande."
+      },
+      "en": {
+        "question": "What areas do you serve?",
+        "answer": "Refer to the verified areas in the broker profile. If your area is not listed, I can pass along your inquiry."
+      },
+      "suggested_intent": "general"
+    },
+    {
+      "id": "faq-039",
+      "topic": "broker",
+      "status": "draft_pending_review",
+      "source_reference": null,
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Comment parler au courtier ?",
+        "answer": "Je peux recueillir votre nom et votre moyen de contact préféré pour transmettre votre demande."
+      },
+      "en": {
+        "question": "How can I speak to the broker?",
+        "answer": "I can collect your name and preferred contact method to pass along your request."
+      },
+      "suggested_intent": "handover"
+    },
+    {
+      "id": "faq-040",
+      "topic": "privacy",
+      "status": "draft_pending_review",
+      "source_reference": null,
+      "source_verified": false,
+      "reviewed_at": null,
+      "review_due_at": null,
+      "fr": {
+        "question": "Pourquoi demandez-vous mes coordonnées ?",
+        "answer": "Elles servent à transmettre votre demande au courtier avec votre permission. Vous pouvez continuer à poser des questions sans les fournir."
+      },
+      "en": {
+        "question": "Why do you need my contact details?",
+        "answer": "They help pass your inquiry to the broker with your permission. You can continue asking questions without providing them."
+      },
+      "suggested_intent": "general"
+    }
+  ]
+}
