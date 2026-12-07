@@ -34,14 +34,15 @@ export function App({ publicId, preview }: { publicId: string; preview: boolean 
       if (d.type === "reset" && preview && e.origin === location.origin) reset();
     };
     window.addEventListener("message", onMsg);
-    if (window.parent !== window) window.parent.postMessage({ source: SRC, type: "ready" }, "*"); // carries no data
+    if (preview) setInit({ hostOrigin: location.origin, path: "/preview", language: "fr" }); // dashboard preview (same origin, test conversation)
+    else if (window.parent !== window) window.parent.postMessage({ source: SRC, type: "ready" }, "*"); // carries no data
     else setInit({ hostOrigin: location.origin, path: "/", language: "fr" }); // opened directly (sales demo link)
     return () => window.removeEventListener("message", onMsg);
   }, []);
 
   // 2. Resume a conversation from this tab, or start a new one.
   useEffect(() => {
-    if (!boot || !init || !boot.available) return;
+    if (!boot || !init || (!boot.available && !preview)) return;
     try {
       const p = JSON.parse(sessionStorage.getItem(storeKey) ?? "null") as Persist | null;
       if (p && p.exp > Date.now() + 60_000) { setSess({ token: p.token, conv: p.conv, exp: p.exp }); setMsgs(p.messages); setLang(p.lang); return; }

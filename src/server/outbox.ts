@@ -101,6 +101,8 @@ async function runJob(job: Job): Promise<{ status: string; code?: string }> {
     await tx.query(`UPDATE leads SET crm_contact_id=$2, synced_revision=GREATEST(synced_revision,$3), welcome_triggered_at=$4,
       sync_status = CASE WHEN sync_status = 'manual_review' THEN 'manual_review' WHEN revision > $3 THEN 'pending' ELSE 'synced' END, updated_at=now() WHERE id=$1`, [lead.id, externalId, job.revision, welcome]);
     await setJob(tx, job, "synced", null);
+    // A real acknowledged delivery proves the connection works.
+    await tx.query(`UPDATE integrations SET status='ok', last_error_code=NULL, updated_at=now() WHERE status IN ('untested','error')`);
     return { status: "synced" };
   });
 }

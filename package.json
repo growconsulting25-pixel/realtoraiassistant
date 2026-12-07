@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "tsx scripts/dev-server.ts",
-    "build": "npm run build:widget && npm run build:app",
+    "build": "vite build && npm run build:widget && cp -r public/. dist/",
     "build:widget": "vite build --config vite.widget.config.ts && WIDGET_PART=loader vite build --config vite.widget.config.ts",
     "build:app": "vite build",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p apps/tsconfig.json",
