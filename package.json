@@ -18,6 +18,7 @@
     "migrate": "tsx src/server/migrate.ts"
   },
   "dependencies": {
+    "@netlify/database": "^2.0.4",
     "libphonenumber-js": "^1.13.17",
     "lucide-react": "^1.78.0",
     "pg": "^8.23.1",

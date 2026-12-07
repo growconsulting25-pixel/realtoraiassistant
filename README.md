@@ -12,7 +12,7 @@ Multi-tenant subscription product: every realtor gets **their own branded assist
 | Operations (run, deploy, roll back), known limitations, CRM checklist, acceptance matrix | `docs/04–07` |
 | Deterministic qualification engine (authoritative), FR/EN parsers, FAQ matching, safety rules | `src/core/` |
 | Optional, interchangeable model (`none` / Anthropic / OpenAI-compatible), validated and guarded | `src/providers/`, `src/core/model-output.ts` |
-| Postgres schema with row-level security per tenant | `db/migrations/` |
+| Postgres schema with row-level security per tenant | `netlify/database/migrations/` (applied by Netlify Database on deploy) |
 | Public chat API, dashboard API, platform API, billing webhook, CRM outbox worker | `src/server/` |
 | CRM adapters: mock (working) and Utilmo (stub until API docs) | `src/crm/` |
 | Embeddable widget: 3 kB loader + iframe app, themed per realtor | `apps/widget/` |

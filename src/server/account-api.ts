@@ -5,6 +5,8 @@ import { many, one, service } from "./db";
 import { HttpError, json, readJson } from "./http";
 import { login, requireUser, sessionCookie, setupTokenMatches, validatePassword } from "./auth";
 import { rateLimit } from "./ratelimit";
+import { initialPlatformSetup } from "./provision";
+import { env } from "./env";
 import { ipHash } from "./crypto";
 
 export async function handleAuth(req: Request, sub: string, ctx: { ip?: string }): Promise<Response> {
@@ -21,7 +23,8 @@ export async function handleAuth(req: Request, sub: string, ctx: { ip?: string }
     if (await one(service(), `SELECT 1 FROM users LIMIT 1`)) throw new HttpError(409, "already_setup");
     if (!setupTokenMatches(b.token)) throw new HttpError(403, "invalid_setup_token");
     const err = validatePassword(b.password); if (err) throw new HttpError(400, "weak_password", err);
-    await service().query(`INSERT INTO users (email, name, password_hash, is_super_admin) VALUES (lower($1),$2,$3,true)`, [b.email, b.name ?? null, await hashPassword(b.password)]);
+    const u = await one<{ id: string }>(service(), `INSERT INTO users (email, name, password_hash, is_super_admin) VALUES (lower($1),$2,$3,true) RETURNING id`, [b.email, b.name ?? null, await hashPassword(b.password)]);
+    await initialPlatformSetup(u!.id, new URL(req.url).origin, { knowledgeAsTestFixture: env("KNOWLEDGE_AS_TEST_FIXTURE") === "true" });
     return json({ ok: true });
   }
   throw new HttpError(404, "not_found");

@@ -1,10 +1,10 @@
-/** Migration runner for Postgres (staging/prod). Applies db/migrations/*.sql in order, once each, under an advisory lock. */
+/** Migration runner for Postgres (staging/prod). Applies netlify/database/migrations/*.sql (Netlify Database applies them itself on deploy; this is for other Postgres hosts) in order, once each, under an advisory lock. */
 import fs from "node:fs";
 import path from "node:path";
 import pg from "pg";
 
 export async function migrate(connectionString: string, log: (m: string) => void = console.log) {
-  const dir = path.resolve("db/migrations");
+  const dir = path.resolve("netlify/database/migrations");
   const client = new pg.Client({ connectionString });
   await client.connect();
   try {

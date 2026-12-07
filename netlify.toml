@@ -5,7 +5,12 @@
 
 [functions]
   node_bundler = "esbuild"
-  included_files = ["db/migrations/*.sql", "spec/knowledge_base.json"]
+  included_files = ["spec/knowledge_base.json"]
+
+[[redirects]]
+  from = "/"
+  to = "/demo"
+  status = 302
 
 [[redirects]]
   from = "/app/*"

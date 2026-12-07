@@ -7,7 +7,7 @@ import type { Db, Queryable } from "./db";
 export async function createLocalDb(dataDir?: string): Promise<{ db: Db; pg: PGlite }> {
   const pg = new PGlite({ dataDir });
   await pg.exec(`CREATE TABLE IF NOT EXISTS _migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())`);
-  const dir = path.resolve("db/migrations");
+  const dir = path.resolve("netlify/database/migrations");
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".sql")).sort()) {
     if ((await pg.query(`SELECT 1 FROM _migrations WHERE name = $1`, [f])).rows.length) continue;
     await pg.exec(fs.readFileSync(path.join(dir, f), "utf8"));

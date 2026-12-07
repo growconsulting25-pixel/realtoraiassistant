@@ -1,5 +1,6 @@
 /** Tenant provisioning and knowledge import (service context: platform operations only). */
 import fs from "node:fs";
+import bundledKb from "../../spec/knowledge_base.json";
 import { expandSeed, type SeedArticle } from "../core/knowledge-seed";
 import { encrypt, hashPassword, randomToken } from "./crypto";
 import { one, service, withTenant } from "./db";
@@ -38,8 +39,9 @@ export async function createTenant(t: NewTenant): Promise<{ tenantId: string; pu
 }
 
 /** Import the handoff knowledge base as GLOBAL articles in pending_review (never auto-published). */
-export async function importGlobalKnowledge(path = "spec/knowledge_base.json", opts: { publishAsDevFixture?: boolean } = {}) {
-  const kb = JSON.parse(fs.readFileSync(path, "utf8")) as { articles: SeedArticle[] };
+export async function importGlobalKnowledge(path?: string, opts: { publishAsDevFixture?: boolean } = {}) {
+  // Bundled copy by default so serverless functions do not depend on the working directory.
+  const kb = (path ? JSON.parse(fs.readFileSync(path, "utf8")) : bundledKb) as { articles: SeedArticle[] };
   let n = 0;
   for (const r of expandSeed(kb)) {
     const dev = opts.publishAsDevFixture;
@@ -63,4 +65,15 @@ export async function seedDemoTenant(base = "") {
     welcomeFr: "Bonjour! Je suis l’assistant virtuel (IA) de démonstration Utilmo, pas un courtier. Achat, vente, investissement ou évaluation : comment puis-je vous aider ?",
     welcomeEn: "Hello! I’m the Utilmo demo virtual assistant (AI), not a broker. Buying, selling, investing or a valuation: how can I help?",
   });
+}
+
+/**
+ * First-run platform setup: global knowledge (pending review unless explicitly marked as a test fixture) and the
+ * Utilmo-branded demo assistant for the sales team, owned by the first super-admin.
+ */
+export async function initialPlatformSetup(ownerUserId: string, base: string, opts: { knowledgeAsTestFixture?: boolean } = {}) {
+  if (!(await one(service(), `SELECT 1 FROM knowledge_articles WHERE tenant_id IS NULL LIMIT 1`))) await importGlobalKnowledge(undefined, { publishAsDevFixture: opts.knowledgeAsTestFixture });
+  const demo = await seedDemoTenant(base);
+  if (demo) await withTenant(demo.tenantId, (tx) => tx.query(`INSERT INTO memberships (tenant_id, user_id, role) VALUES ($1,$2,'owner') ON CONFLICT DO NOTHING`, [demo.tenantId, ownerUserId]));
+  return demo;
 }
