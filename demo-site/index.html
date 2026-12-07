@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marie Tremblay — Courtière immobilière (site fictif de test)</title>
+<style>body{font-family:Georgia,serif;margin:0;color:#222}header{background:#0f5f5c;color:#fff;padding:40px 24px}main{max-width:760px;margin:auto;padding:24px}.note{font:13px system-ui;background:#fff8e1;padding:10px;border-radius:8px}</style>
+</head><body>
+<header><h1>Marie Tremblay</h1><p>Courtière immobilière résidentielle — Laval et Rive-Nord (site fictif)</p></header>
+<main>
+  <p class="note">Page de test locale : simule le site d’un courtier qui intègre son assistant avec une seule balise &lt;script&gt;.</p>
+  <h2>Propriétés à vendre</h2><p>Condo 2 chambres, Laval-des-Rapides — MLS 12345678</p>
+</main>
+<script>
+  fetch("/assistants.json").then(r => r.json()).then(ids => {
+    const s = document.createElement("script");
+    s.src = "http://localhost:8888/widget.js"; s.async = true; s.dataset.assistant = ids["marie-tremblay"];
+    document.body.appendChild(s);
+  });
+</script>
+</body></html>

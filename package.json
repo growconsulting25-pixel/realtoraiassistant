@@ -4,11 +4,13 @@
   "private": true,
   "description": "Utilmo AI — Assistant immobilier: multi-tenant realtor lead-capture assistant (separate app; does not touch the production support assistant).",
   "type": "module",
-  "engines": { "node": ">=20.12" },
+  "engines": {
+    "node": ">=20.12"
+  },
   "scripts": {
     "dev": "tsx scripts/dev-server.ts",
     "build": "npm run build:widget && npm run build:app",
-    "build:widget": "vite build --config vite.widget.config.ts",
+    "build:widget": "vite build --config vite.widget.config.ts && WIDGET_PART=loader vite build --config vite.widget.config.ts",
     "build:app": "vite build",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p apps/tsconfig.json",
     "test": "vitest run",

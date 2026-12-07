@@ -18,7 +18,7 @@ export async function route(req: Request, ctx: ReqCtx = {}): Promise<Response> {
   let m: RegExpMatchArray | null;
   try {
     // Public visitor API (token-authenticated after session creation; called from the iframe, same origin).
-    if ((m = p.match(/^\/api\/(widget|conversations)\//))) {
+    if ((m = p.match(/^\/api\/(widget|chat)\//))) {
       if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: PUBLIC_CORS });
       const r = await visitor(req, p, c);
       for (const [k, v] of Object.entries(PUBLIC_CORS)) r.headers.set(k, v);
@@ -40,9 +40,9 @@ async function visitor(req: Request, p: string, c: ReqCtx): Promise<Response> {
   try {
     if (req.method === "GET" && (m = p.match(/^\/api\/widget\/([\w-]+)\/bootstrap$/))) return await bootstrap(m[1]);
     if (req.method === "POST" && (m = p.match(/^\/api\/widget\/([\w-]+)\/session$/))) return await createSession(req, m[1], c);
-    if (req.method === "POST" && (m = p.match(/^\/api\/conversations\/([\w-]+)\/messages$/))) return await handleMessage(req, m[1], c);
-    if (req.method === "POST" && (m = p.match(/^\/api\/conversations\/([\w-]+)\/consent$/))) return await handleConsent(req, m[1], c);
-    if (req.method === "GET" && (m = p.match(/^\/api\/conversations\/([\w-]+)\/status$/))) return await handleStatus(req, m[1]);
+    if (req.method === "POST" && (m = p.match(/^\/api\/chat\/([\w-]+)\/messages$/))) return await handleMessage(req, m[1], c);
+    if (req.method === "POST" && (m = p.match(/^\/api\/chat\/([\w-]+)\/consent$/))) return await handleConsent(req, m[1], c);
+    if (req.method === "GET" && (m = p.match(/^\/api\/chat\/([\w-]+)\/status$/))) return await handleStatus(req, m[1]);
     throw new HttpError(404, "not_found");
   } catch (e) { return errorResponse(e); }
 }
