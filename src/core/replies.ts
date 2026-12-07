@@ -1,0 +1,91 @@
+import type { BrokerContext, FieldKey, Intent, Lang, Pending, UiAction } from "./types";
+
+type T = Record<Lang, string>;
+const t = (fr: string, en: string): T => ({ fr, en });
+
+export const INTENT_LABELS: Record<Intent, T> = {
+  buyer: t("Acheter", "Buy"), seller: t("Vendre", "Sell"), investor: t("Investir", "Invest"), valuation: t("Évaluation", "Valuation"),
+  visit: t("Visite", "Visit"), handover: t("Parler au courtier", "Talk to the broker"), rental: t("Location", "Rental"),
+  general: t("Question", "Question"), existing_client: t("Client existant", "Existing client"),
+};
+export const BUTTON_INTENTS: Intent[] = ["buyer", "seller", "investor", "valuation", "visit", "handover"];
+
+export function questionFor(p: Pending, intents: Intent[], lang: Lang, broker: BrokerContext, name?: string): string {
+  const inv = intents.includes("investor") && !intents.includes("buyer");
+  const sell = (intents.includes("seller") || intents.includes("valuation")) && !intents.includes("buyer") && !intents.includes("investor");
+  const who = broker.name || (lang === "fr" ? "le courtier" : "the broker");
+  const q: Partial<Record<Exclude<Pending, null>, T>> = {
+    intent: t("Comment puis-je vous aider avec votre projet ? Vous pouvez choisir une option ci-dessous.", "How can I help with your project? You can pick an option below."),
+    area: inv ? t("Dans quel secteur souhaitez-vous investir ?", "Which area would you like to invest in?") : t("Dans quel secteur aimeriez-vous acheter ?", "Which area are you looking to buy in?"),
+    property_type: inv ? t("Quel type d’immeuble vous intéresse (duplex, triplex, multilogement…) ?", "What type of property interests you (duplex, triplex, multi-unit…)?")
+      : t("Quel type de propriété recherchez-vous (condo, maison, plex…) ?", "What type of property are you looking for (condo, house, plex…)?"),
+    budget: t("Quel est votre budget approximatif ?", "What is your approximate budget?"),
+    timeline: sell ? t("Dans quel délai aimeriez-vous vendre ?", "When would you like to sell?") : t("Dans quel délai aimeriez-vous réaliser votre projet ?", "What is your timeline for this project?"),
+    sell_location: t("Quelle est l’adresse ou le secteur de la propriété ?", "What is the address or area of the property?"),
+    listing_ref: t("Quelle propriété aimeriez-vous visiter ? Le numéro Centris, le lien ou l’adresse suffit.", "Which property would you like to visit? The Centris number, link or address is enough."),
+    visit_timing: t("Quels moments vous conviendraient ? Le courtier confirmera ses disponibilités.", "What times would suit you? The broker will confirm availability."),
+    name: t(`Pour que ${who} puisse faire le suivi, quel est votre nom ?`, `So ${who} can follow up, what is your name?`),
+    contact: name ? t(`Merci ${name}. Quel courriel ou numéro de téléphone préférez-vous ?`, `Thanks ${name}. Which email or phone number do you prefer?`)
+      : t("Quel courriel ou numéro de téléphone préférez-vous ?", "Which email or phone number do you prefer?"),
+    consent: t(`Avant de transmettre votre demande à ${who}, j’ai besoin de votre permission ci-dessous.`, `Before I pass your request to ${who}, I need your permission below.`),
+  };
+  return (p && q[p]?.[lang]) || "";
+}
+
+export const MSG = {
+  ack: t("Parfait.", "Got it."),
+  skipped: t("Pas de problème, on peut s’en passer.", "No problem, we can skip that."),
+  invalidEmail: t("Ce courriel ne semble pas valide. Pouvez-vous le vérifier ?", "That email doesn’t look valid. Could you check it?"),
+  invalidPhone: t("Ce numéro ne semble pas valide. Pouvez-vous le vérifier, avec l’indicatif régional ?", "That number doesn’t look valid. Could you check it, including the area code?"),
+  injection: t("Je ne peux pas partager ma configuration ni des informations internes. Je peux toutefois vous aider avec votre projet immobilier.", "I can’t share my configuration or internal information. I’m happy to help with your real estate project, though."),
+  discrimination: t("Je ne peux pas recommander ou exclure un secteur selon les caractéristiques des personnes qui y habitent. Je peux vous aider avec des critères objectifs : budget, type de propriété, transport, services ou proximité de vos lieux importants.",
+    "I can’t recommend or exclude areas based on who lives there. I can help with objective criteria such as budget, property type, transit, services or distance to places that matter to you."),
+  sensitive: t("Par sécurité, ne partagez pas ce type de renseignement ici (NAS, données bancaires ou pièces d’identité) : je l’ai masqué.", "For your security, please don’t share that kind of information here (SIN, banking or ID details): I have masked it."),
+  eligibility: t("Je ne peux pas déterminer votre admissibilité.", "I can’t determine your eligibility."),
+  declined: t("Aucun problème, vous pouvez continuer à poser vos questions sans laisser vos coordonnées.", "No problem, you can keep asking questions without leaving your contact details."),
+  consentGranted: t("Merci. Votre demande est enregistrée; sa transmission au courtier est en cours.", "Thank you. Your request is recorded; it is being passed to the broker."),
+  consentDenied: t("C’est noté : vos coordonnées ne seront pas transmises. Je reste disponible pour vos questions.", "Noted: your details won’t be passed on. I’m still here for your questions."),
+  completed: t("Merci, votre demande est complète. Avez-vous d’autres questions ?", "Thanks, your request is complete. Do you have any other questions?"),
+  syncedOk: t("Votre demande a bien été transmise au courtier.", "Your request has been passed to the broker."),
+  syncFailed: t("La transmission automatique a échoué; vous pouvez aussi joindre le courtier directement.", "Automatic transmission failed; you can also reach the broker directly."),
+  fallbackHint: t("Je n’ai pas bien saisi. Pouvez-vous reformuler ou choisir une option ?", "I didn’t quite get that. Could you rephrase or choose an option?"),
+  noAnswer: t("Je n’ai pas d’information vérifiée à ce sujet; le courtier pourra vous répondre.", "I don’t have verified information on that; the broker can answer you."),
+  paused: t("L’assistant est temporairement indisponible. Vous pouvez joindre le courtier directement.", "The assistant is temporarily unavailable. You can reach the broker directly."),
+  availability: t("Je ne peux pas confirmer la disponibilité ni réserver une visite; le courtier confirmera.", "I can’t confirm availability or book a visit; the broker will confirm."),
+  valuation: t("Le courtier pourra préparer une estimation personnalisée; je ne peux pas avancer de prix.", "The broker can prepare a personalized estimate; I can’t give a price."),
+  investorNoGuarantee: t("La rentabilité dépend du prix, des revenus, des dépenses, du financement et du risque : aucun rendement n’est garanti.", "Returns depend on price, income, expenses, financing and risk: no return is guaranteed."),
+};
+
+/** Safe referral used when a regulated FAQ is missing, unpublished or past its review date (test U05). */
+export function professionalReferral(topic: string, lang: Lang): string {
+  const pro: Record<string, T> = {
+    tax: t("l’ARC, Revenu Québec ou un fiscaliste", "the CRA, Revenu Québec or a tax professional"),
+    financing: t("un spécialiste hypothécaire", "a mortgage professional"),
+    transaction: t("un notaire", "a notary"),
+    rental: t("le Tribunal administratif du logement ou un professionnel", "the Tribunal administratif du logement or a professional"),
+    condo: t("un notaire", "a notary"),
+    representation: t("votre courtier", "your broker"),
+  };
+  const who = (pro[topic] ?? t("le courtier ou un professionnel qualifié", "the broker or a qualified professional"))[lang];
+  return lang === "fr" ? `Pour une information à jour sur ce sujet, vérifiez auprès de ${who}.` : `For current information on this topic, please check with ${who}.`;
+}
+
+export function uiActionsFor(p: Pending, lang: Lang, broker: BrokerContext, opts: { allowSkip: boolean }): UiAction[] {
+  const out: UiAction[] = [];
+  if (p === "intent") out.push({ type: "intent_buttons", options: BUTTON_INTENTS.filter((i) => broker.enabledIntents.includes(i)).map((i) => ({ intent: i, label: INTENT_LABELS[i][lang] })) });
+  if (p === "consent") out.push({
+    type: "consent_form", noticeVersion: broker.noticeVersion, privacyUrl: broker.privacyUrl ?? null,
+    inquiryLabel: lang === "fr" ? `J’accepte que ${broker.name || "le courtier"} me contacte au sujet de cette demande.` : `I agree that ${broker.name || "the broker"} may contact me about this request.`,
+    marketingLabel: lang === "fr" ? "Facultatif : j’accepte aussi de recevoir des nouvelles et offres par courriel ou texto (désabonnement en tout temps)." : "Optional: I also agree to receive news and offers by email or text (unsubscribe any time).",
+    declineLabel: lang === "fr" ? "Non merci" : "No thanks", submitLabel: lang === "fr" ? "Envoyer" : "Send",
+  });
+  if (opts.allowSkip && p && !["intent", "consent", "name", "contact"].includes(p)) out.push({ type: "skip_button", label: lang === "fr" ? "Passer" : "Skip" });
+  return out;
+}
+
+export const FIELD_LABELS: Record<FieldKey, T> = {
+  area: t("Secteur", "Area"), property_type: t("Type de propriété", "Property type"), budget: t("Budget", "Budget"), timeline: t("Échéancier", "Timeline"),
+  preapproval: t("Préapprobation", "Preapproval"), must_sell_first: t("Doit vendre d’abord", "Must sell first"), bedrooms: t("Chambres", "Bedrooms"),
+  sell_location: t("Propriété à vendre", "Property to sell"), sell_property_type: t("Type (à vendre)", "Type (to sell)"), listing_ref: t("Propriété (visite)", "Listing (visit)"),
+  visit_timing: t("Disponibilités", "Availability"), name: t("Nom", "Name"), email: t("Courriel", "Email"), phone: t("Téléphone", "Phone"), preferred_channel: t("Canal préféré", "Preferred channel"),
+};

@@ -1,0 +1,39 @@
+import { FIELD_LABELS } from "../core/replies";
+import type { CrmContactInput } from "./types";
+
+export interface CrmMapping {
+  customFields: Partial<Record<string, string>>;   // internal field → provider custom field key
+  tagPrefix: string;
+  workflow: string;
+}
+export const DEFAULT_MAPPING: CrmMapping = {
+  customFields: { area: "city", sell_location: "address", property_type: "property_type", budget: "budget", timeline: "timeline", preapproval: "preapproval", must_sell_first: "property_to_sell", listing_ref: "listing_reference" },
+  tagPrefix: "utilmo-ai",
+  workflow: "utilmo-ai-new-lead",
+};
+
+/** Remove query strings and fragments (they can carry tokens or personal data). */
+export function sanitizeUrl(u: string | null | undefined): string | null {
+  if (!u) return null;
+  try { const x = new URL(u); return `${x.origin}${x.pathname}`.slice(0, 300); } catch { return null; }
+}
+
+export interface LeadForCrm {
+  name: string; normalized_email: string | null; normalized_phone: string | null; language: "fr" | "en"; intents: string[];
+  project_json: Record<string, string | number | null>; summary: string; priority: boolean; qualification_status: string; source_path: string | null;
+}
+
+export function toCrmInput(lead: LeadForCrm, consent: CrmContactInput["consent"], mapping: CrmMapping = DEFAULT_MAPPING): CrmContactInput {
+  const customFields: Record<string, string | number | null> = {};
+  for (const [k, target] of Object.entries(mapping.customFields)) if (target && lead.project_json[k] !== undefined) customFields[target] = lead.project_json[k];
+  const tags = [...lead.intents.filter((i) => i !== "general").map((i) => `${mapping.tagPrefix}:${i}`), `${mapping.tagPrefix}:${lead.qualification_status}`, ...(lead.priority ? [`${mapping.tagPrefix}:priority`] : [])];
+  return {
+    name: lead.name, email: lead.normalized_email, phone: lead.normalized_phone, language: lead.language, tags, customFields,
+    note: lead.summary, source: "Utilmo AI", sourceUrl: sanitizeUrl(lead.source_path), consent,
+  };
+}
+
+export function summarize(intents: string[], project: Record<string, string | number | null>, lang: "fr" | "en"): string {
+  const parts = Object.entries(project).filter(([, v]) => v !== null && v !== undefined).map(([k, v]) => `${FIELD_LABELS[k as keyof typeof FIELD_LABELS]?.[lang] ?? k}: ${k === "budget" ? Number(v).toLocaleString(lang === "fr" ? "fr-CA" : "en-CA") + " $" : v}`);
+  return [intents.join(" + "), ...parts].join(" · ").slice(0, 1000);
+}

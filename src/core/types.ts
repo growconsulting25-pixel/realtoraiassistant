@@ -1,0 +1,87 @@
+export type Lang = "fr" | "en";
+
+export const INTENTS = ["buyer", "seller", "investor", "valuation", "visit", "rental", "general", "existing_client", "handover"] as const;
+export type Intent = (typeof INTENTS)[number];
+
+/** Allowlisted conversation fields (spec §4). Anything else proposed by a model is discarded. */
+export const FIELD_KEYS = [
+  "area", "property_type", "budget", "timeline", "preapproval", "must_sell_first", "bedrooms",
+  "sell_location", "sell_property_type", "listing_ref", "visit_timing",
+  "name", "email", "phone", "preferred_channel",
+] as const;
+export type FieldKey = (typeof FIELD_KEYS)[number];
+
+/** Fields a model may propose (contact details are deterministic-only: never inferred). */
+export const MODEL_FIELD_KEYS: readonly FieldKey[] = [
+  "area", "property_type", "budget", "timeline", "preapproval", "must_sell_first", "bedrooms",
+  "sell_location", "sell_property_type", "listing_ref", "visit_timing", "name",
+];
+
+export type Provenance = "ui_selection" | "user_confirmed" | "extracted" | "corrected";
+
+export interface FieldValue {
+  value: string | number | null;
+  status: "provided" | "skipped";
+  provenance: Provenance;
+  evidence: string;          // verbatim visitor text (or "ui:<action>")
+  revision: number;          // increments on each accepted change
+}
+export type Fields = Partial<Record<FieldKey, FieldValue>>;
+
+export type ConvStateName = "new" | "intent_known" | "qualifying" | "contact_requested" | "consent_pending" | "lead_captured" | "completed" | "handover";
+
+/** Pending question: a project/contact field, the combined contact step, the consent form, or the intent picker. */
+export type Pending = FieldKey | "contact" | "consent" | "intent" | null;
+
+export interface ConvState {
+  locale: Lang;
+  intents: Intent[];
+  fields: Fields;
+  pending: Pending;
+  state: ConvStateName;
+  handoverRequested: boolean;
+  declinedContact: boolean;
+  inquiryConsent: boolean | null;     // mirrors the latest `consents` row (server-controlled)
+  marketingConsent: boolean | null;
+  askedCount: number;                 // project questions asked so far (caps the questionnaire)
+}
+
+export function initialState(locale: Lang = "fr"): ConvState {
+  return { locale, intents: [], fields: {}, pending: null, state: "new", handoverRequested: false, declinedContact: false, inquiryConsent: null, marketingConsent: null, askedCount: 0 };
+}
+
+export interface BrokerContext {
+  name: string;
+  agency: string;
+  areas: string[];
+  publicEmail?: string | null;
+  publicPhone?: string | null;
+  website?: string | null;
+  privacyUrl?: string | null;
+  bookingUrl?: string | null;
+  enabledIntents: Intent[];
+  noticeVersion: string;
+}
+
+export interface FaqArticle {
+  id: string;            // paired key (e.g. faq-028)
+  locale: Lang;
+  topic: string;
+  question: string;
+  answer: string;
+  suggestedIntent?: string | null;
+  regulated: boolean;
+  usable: boolean;       // published and (if regulated) reviewed and not past review_due_at
+}
+
+/** UI actions returned to the widget (buttons, consent form). Rendered as inert text by the client. */
+export type UiAction =
+  | { type: "intent_buttons"; options: { intent: Intent; label: string }[] }
+  | { type: "skip_button"; label: string }
+  | { type: "consent_form"; noticeVersion: string; privacyUrl: string | null; inquiryLabel: string; marketingLabel: string; declineLabel: string; submitLabel: string }
+  | { type: "contact_alternative"; email: string | null; phone: string | null };
+
+export type VisitorAction =
+  | { type: "select_intent"; intent: Intent }
+  | { type: "skip" }
+  | { type: "set_language"; language: Lang };
