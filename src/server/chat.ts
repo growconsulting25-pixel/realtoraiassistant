@@ -9,7 +9,7 @@ import { guardReply, validateModelOutput } from "../core/model-output";
 import { OUTPUT_SCHEMA, PROMPT_VERSION, systemPrompt, userPrompt } from "../core/prompt";
 import { MSG, uiActionsFor } from "../core/replies";
 import { redactSensitive } from "../core/safety";
-import { initialState, INTENTS, type ConvState, type FaqArticle, type Lang, type UiAction } from "../core/types";
+import { initialState, INTENTS, CHOICE_FIELDS, type ConvState, type FaqArticle, type Lang, type UiAction } from "../core/types";
 import { estimateCostMicroCad, getModel, modelLimits } from "../providers";
 import { ModelError } from "../providers/types";
 import { hostAllowed, resolveAssistant, type AssistantCtx } from "./assistants";
@@ -35,6 +35,7 @@ const Action = z.union([
   z.object({ type: z.literal("select_intent"), intent: z.enum(INTENTS) }),
   z.object({ type: z.literal("skip") }),
   z.object({ type: z.literal("set_language"), language: z.enum(["fr", "en"]) }),
+  z.object({ type: z.literal("answer"), field: z.enum(CHOICE_FIELDS), value: z.union([z.string().max(80), z.number().int().min(0).max(50_000_000)]) }),
 ]);
 const MessageBody = z.object({ clientMessageId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/), text: z.string().max(2000).optional(), action: Action.optional() })
   .refine((b) => (b.text && b.text.trim()) || b.action, "text or action required");
@@ -144,7 +145,7 @@ export async function handleMessage(req: Request, conversationId: string, ctx: R
       if (prev?.response_json) return { replay: prev.response_json };
       const red = body.text ? redactSensitive(body.text.trim()) : null;
       if (!prev) await tx.query(`INSERT INTO messages (tenant_id, conversation_id, role, content, client_message_id) VALUES ($1,$2,'visitor',$3,$4)`,
-        [a.tenantId, conversationId, red?.text ?? `[ui:${body.action!.type}${"intent" in body.action! ? ":" + body.action!.intent : ""}]`, body.clientMessageId]);
+        [a.tenantId, conversationId, red?.text ?? `[ui:${body.action!.type}${"intent" in body.action! ? ":" + body.action!.intent : ""}${"field" in body.action! ? ":" + body.action!.field + "=" + String(body.action!.value).slice(0, 80) : ""}]`, body.clientMessageId]);
       return { conv, red, faqs: await loadFaqs(tx), quota: await quotaState(tx) };
     });
     if ("replay" in pre) return pre.replay as TurnView; // duplicate delivery: same answer, no side effects (R05)

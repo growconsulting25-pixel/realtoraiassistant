@@ -3,7 +3,9 @@ export type UiAction =
   | { type: "intent_buttons"; options: { intent: Intent; label: string }[] }
   | { type: "skip_button"; label: string }
   | { type: "consent_form"; noticeVersion: string; privacyUrl: string | null; inquiryLabel: string; marketingLabel: string; declineLabel: string; submitLabel: string }
-  | { type: "contact_alternative"; email: string | null; phone: string | null };
+  | { type: "contact_alternative"; email: string | null; phone: string | null }
+  | { type: "choices"; field: string; options: { value: string | number; label: string }[] }
+  | { type: "budget_slider"; field: "budget"; min: number; max: number; step: number; initial: number; confirmLabel: string; maxLabel: string };
 export interface Turn { reply: string; ui: UiAction[]; language?: "fr" | "en"; lead?: { captured: boolean; syncStatus: string | null }; paused?: boolean }
 export interface Bootstrap {
   publicId: string; available: boolean; locale: "fr" | "en"; isDemo: boolean; noticeVersion: string;

@@ -153,7 +153,7 @@ function Log({ msgs, busy, t, lang, onSend, onConsent }: { msgs: Msg[]; busy: bo
         <div class={`row ${m.role}`} key={m.id}>
           <div class="col">
             <div class={`bub ${m.role}`}>{m.role === "user" && <span class="sr">{lang === "fr" ? "Vous : " : "You: "}</span>}{m.text}</div>
-            {m.ui?.map((u) => <Action u={u} busy={busy} onSend={onSend} onConsent={onConsent} t={t} />)}
+            {m.ui?.map((u) => <Action u={u} busy={busy} onSend={onSend} onConsent={onConsent} t={t} lang={lang} />)}
           </div>
         </div>
       ))}
@@ -162,12 +162,29 @@ function Log({ msgs, busy, t, lang, onSend, onConsent }: { msgs: Msg[]; busy: bo
   );
 }
 
-function Action({ u, busy, onSend, onConsent, t }: { u: UiAction; busy: boolean; onSend: (b: { action: Record<string, unknown> }, echo: string) => void; onConsent: (i: boolean, m: boolean) => void; t: (typeof T)[Lang] }) {
+function Action({ u, busy, onSend, onConsent, t, lang }: { u: UiAction; lang: Lang; busy: boolean; onSend: (b: { action: Record<string, unknown> }, echo: string) => void; onConsent: (i: boolean, m: boolean) => void; t: (typeof T)[Lang] }) {
   if (u.type === "intent_buttons") return <div class="chips">{u.options.map((o) => <button type="button" class="chip" disabled={busy} onClick={() => onSend({ action: { type: "select_intent", intent: o.intent } }, o.label)}>{o.label}</button>)}</div>;
   if (u.type === "skip_button") return <div class="chips"><button type="button" class="chip ghost" disabled={busy} onClick={() => onSend({ action: { type: "skip" } }, u.label)}>{u.label}</button></div>;
+  if (u.type === "choices") return <div class="chips" role="group">{u.options.map((o) => <button type="button" class="chip" disabled={busy} onClick={() => onSend({ action: { type: "answer", field: u.field, value: o.value } }, o.label)}>{o.label}</button>)}</div>;
+  if (u.type === "budget_slider") return <BudgetSlider u={u} busy={busy} onSend={onSend} lang={lang} />;
   if (u.type === "contact_alternative") return <ContactCard email={u.email} phone={u.phone} />;
   if (u.type === "consent_form") return <ConsentForm u={u} busy={busy} onConsent={onConsent} t={t} />;
   return null;
+}
+
+function BudgetSlider({ u, busy, onSend, lang: l }: { lang: Lang; u: Extract<UiAction, { type: "budget_slider" }>; busy: boolean; onSend: (b: { action: Record<string, unknown> }, echo: string) => void }) {
+  const [v, setV] = useState(u.initial);
+  const lang = l === "en" ? "en-CA" : "fr-CA";
+  const label = v >= u.max ? u.maxLabel : `${v.toLocaleString(lang)} $`;
+  return (
+    <div class="slider">
+      <output class="sv" aria-live="polite">{label}</output>
+      <input type="range" min={u.min} max={u.max} step={u.step} value={v} aria-label="Budget" aria-valuetext={label}
+        onInput={(e) => setV(Number((e.target as HTMLInputElement).value))} />
+      <div class="sr-scale" aria-hidden="true"><span>{`${(u.min / 1000).toLocaleString(lang)} k$`}</span><span>{u.maxLabel}</span></div>
+      <button type="button" class="primary" disabled={busy} onClick={() => onSend({ action: { type: "answer", field: "budget", value: v } }, label)}>{u.confirmLabel}</button>
+    </div>
+  );
 }
 
 function ConsentForm({ u, busy, onConsent, t }: { u: Extract<UiAction, { type: "consent_form" }>; busy: boolean; onConsent: (i: boolean, m: boolean) => void; t: (typeof T)[Lang] }) {

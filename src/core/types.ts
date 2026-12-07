@@ -79,9 +79,16 @@ export type UiAction =
   | { type: "intent_buttons"; options: { intent: Intent; label: string }[] }
   | { type: "skip_button"; label: string }
   | { type: "consent_form"; noticeVersion: string; privacyUrl: string | null; inquiryLabel: string; marketingLabel: string; declineLabel: string; submitLabel: string }
-  | { type: "contact_alternative"; email: string | null; phone: string | null };
+  | { type: "contact_alternative"; email: string | null; phone: string | null }
+  | { type: "choices"; field: ChoiceField; options: { value: string | number; label: string }[] }
+  | { type: "budget_slider"; field: "budget"; min: number; max: number; step: number; initial: number; confirmLabel: string; maxLabel: string };
 
 export type VisitorAction =
   | { type: "select_intent"; intent: Intent }
   | { type: "skip" }
-  | { type: "set_language"; language: Lang };
+  | { type: "set_language"; language: Lang }
+  | { type: "answer"; field: ChoiceField; value: string | number };
+
+/** Questions that can be answered with a tap (buttons or slider) instead of typing. */
+export const CHOICE_FIELDS = ["area", "property_type", "bedrooms", "budget", "timeline", "visit_timing"] as const;
+export type ChoiceField = (typeof CHOICE_FIELDS)[number];

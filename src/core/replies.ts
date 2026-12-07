@@ -1,4 +1,4 @@
-import type { BrokerContext, FieldKey, Intent, Lang, Pending, UiAction } from "./types";
+import { CHOICE_FIELDS, type BrokerContext, type ChoiceField, type FieldKey, type Intent, type Lang, type Pending, type UiAction } from "./types";
 
 type T = Record<Lang, string>;
 const t = (fr: string, en: string): T => ({ fr, en });
@@ -20,6 +20,7 @@ export function questionFor(p: Pending, intents: Intent[], lang: Lang, broker: B
     property_type: inv ? t("Quel type d’immeuble vous intéresse (duplex, triplex, multilogement…) ?", "What type of property interests you (duplex, triplex, multi-unit…)?")
       : t("Quel type de propriété recherchez-vous (condo, maison, plex…) ?", "What type of property are you looking for (condo, house, plex…)?"),
     budget: t("Quel est votre budget approximatif ?", "What is your approximate budget?"),
+    bedrooms: t("Combien de chambres vous faut-il ?", "How many bedrooms do you need?"),
     timeline: sell ? t("Dans quel délai aimeriez-vous vendre ?", "When would you like to sell?") : t("Dans quel délai aimeriez-vous réaliser votre projet ?", "What is your timeline for this project?"),
     sell_location: t("Quelle est l’adresse ou le secteur de la propriété ?", "What is the address or area of the property?"),
     listing_ref: t("Quelle propriété aimeriez-vous visiter ? Le numéro Centris, le lien ou l’adresse suffit.", "Which property would you like to visit? The Centris number, link or address is enough."),
@@ -70,8 +71,36 @@ export function professionalReferral(topic: string, lang: Lang): string {
   return lang === "fr" ? `Pour une information à jour sur ce sujet, vérifiez auprès de ${who}.` : `For current information on this topic, please check with ${who}.`;
 }
 
-export function uiActionsFor(p: Pending, lang: Lang, broker: BrokerContext, opts: { allowSkip: boolean }): UiAction[] {
+const opt = (value: string | number, fr: string, en: string) => ({ value, fr, en });
+const TIMELINE = [opt("asap", "Dès que possible", "As soon as possible"), opt("0-3m", "Moins de 3 mois", "Under 3 months"), opt("3-6m", "3 à 6 mois", "3–6 months"),
+  opt("6-12m", "6 à 12 mois", "6–12 months"), opt("12m+", "Plus d’un an", "Over a year"), opt("exploring", "Je m’informe", "Just looking")];
+const TYPES_BUY = [opt("condo", "Condo", "Condo"), opt("house", "Maison", "House"), opt("plex", "Plex", "Plex"), opt("chalet", "Chalet", "Cottage"), opt("land", "Terrain", "Land")];
+const TYPES_INVEST = [opt("plex", "Plex (duplex, triplex…)", "Plex (duplex, triplex…)"), opt("condo", "Condo", "Condo"), opt("commercial", "Commercial", "Commercial"), opt("land", "Terrain", "Land")];
+const BEDROOMS = [opt(1, "1", "1"), opt(2, "2", "2"), opt(3, "3", "3"), opt(4, "4", "4"), opt(5, "5+", "5+")];
+const VISIT = [opt("weekday", "En semaine (jour)", "Weekdays (daytime)"), opt("evening", "En soirée", "Evenings"), opt("weekend", "La fin de semaine", "Weekends"), opt("flexible", "Flexible", "Flexible")];
+export const BUDGET_RANGE = { min: 100_000, max: 2_000_000, step: 25_000, initial: 450_000, accept: [20_000, 50_000_000] as const };
+
+/** Tap-to-answer options for a question; the same list validates what the server accepts. */
+export function choiceOptions(field: ChoiceField, intents: Intent[], broker: BrokerContext): { value: string | number; fr: string; en: string }[] {
+  const inv = intents.includes("investor") && !intents.includes("buyer");
+  switch (field) {
+    case "area": return broker.areas.slice(0, 8).map((a) => opt(a, a, a));
+    case "property_type": return inv ? TYPES_INVEST : TYPES_BUY;
+    case "bedrooms": return BEDROOMS;
+    case "timeline": return TIMELINE;
+    case "visit_timing": return VISIT;
+    default: return [];
+  }
+}
+
+export function uiActionsFor(p: Pending, lang: Lang, broker: BrokerContext, opts: { allowSkip: boolean; intents?: Intent[] }): UiAction[] {
   const out: UiAction[] = [];
+  if (p === "budget") out.push({ type: "budget_slider", field: "budget", min: BUDGET_RANGE.min, max: BUDGET_RANGE.max, step: BUDGET_RANGE.step, initial: BUDGET_RANGE.initial,
+    confirmLabel: lang === "fr" ? "Confirmer" : "Confirm", maxLabel: lang === "fr" ? "2 M$ et plus" : "$2M+" });
+  else if (p && (CHOICE_FIELDS as readonly string[]).includes(p)) {
+    const o = choiceOptions(p as ChoiceField, opts.intents ?? [], broker);
+    if (o.length) out.push({ type: "choices", field: p as ChoiceField, options: o.map((x) => ({ value: x.value, label: x[lang] })) });
+  }
   if (p === "intent") out.push({ type: "intent_buttons", options: BUTTON_INTENTS.filter((i) => broker.enabledIntents.includes(i)).map((i) => ({ intent: i, label: INTENT_LABELS[i][lang] })) });
   if (p === "consent") out.push({
     type: "consent_form", noticeVersion: broker.noticeVersion, privacyUrl: broker.privacyUrl ?? null,

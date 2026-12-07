@@ -37,11 +37,13 @@ const VALUE_LABELS: Record<string, { fr: string; en: string }> = {
   "0-3m": { fr: "moins de 3 mois", en: "under 3 months" }, "3-6m": { fr: "3 à 6 mois", en: "3–6 months" }, "6-12m": { fr: "6 à 12 mois", en: "6–12 months" },
   "12m+": { fr: "plus de 12 mois", en: "over 12 months" }, asap: { fr: "dès que possible", en: "as soon as possible" }, exploring: { fr: "en réflexion", en: "just exploring" },
   condo: { fr: "condo", en: "condo" }, plex: { fr: "plex", en: "plex" }, house: { fr: "maison", en: "house" }, chalet: { fr: "chalet", en: "cottage" }, land: { fr: "terrain", en: "land" }, commercial: { fr: "commercial", en: "commercial" },
+  weekday: { fr: "en semaine (jour)", en: "weekdays (daytime)" }, evening: { fr: "en soirée", en: "evenings" }, weekend: { fr: "la fin de semaine", en: "weekends" }, flexible: { fr: "flexible", en: "flexible" },
   yes: { fr: "oui", en: "yes" }, no: { fr: "non", en: "no" }, in_progress: { fr: "en cours", en: "in progress" },
 };
 /** Human-readable value for the CRM note (codes stay in the structured custom fields). */
 export function valueLabel(k: string, v: string | number, lang: "fr" | "en"): string {
   if (k === "budget") return Number(v).toLocaleString(lang === "fr" ? "fr-CA" : "en-CA") + " $";
+  if (k === "bedrooms" && Number(v) >= 5) return "5+";
   const s = String(v);
   if (s.startsWith("season:")) return (lang === "fr" ? "saison : " : "season: ") + s.slice(7);
   return VALUE_LABELS[s]?.[lang] ?? s;

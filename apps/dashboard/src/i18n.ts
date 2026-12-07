@@ -21,10 +21,12 @@ export const fieldLabel = (k: string) => { const x = FIELD_LABEL[k]; return x ? 
 const VALUES: Record<string, [string, string]> = {
   "0-3m": ["moins de 3 mois", "under 3 months"], "3-6m": ["3 à 6 mois", "3–6 months"], "6-12m": ["6 à 12 mois", "6–12 months"], "12m+": ["plus de 12 mois", "over 12 months"],
   asap: ["dès que possible", "as soon as possible"], exploring: ["en réflexion", "just exploring"], house: ["maison", "house"], chalet: ["chalet", "cottage"], land: ["terrain", "land"],
+  weekday: ["en semaine (jour)", "weekdays (daytime)"], evening: ["en soirée", "evenings"], weekend: ["la fin de semaine", "weekends"], flexible: ["flexible", "flexible"],
   yes: ["oui", "yes"], no: ["non", "no"], in_progress: ["en cours", "in progress"], email: ["courriel", "e-mail"], phone: ["téléphone", "phone"], sms: ["texto", "text"],
 };
 export function valueLabel(k: string, v: unknown): string {
   if (k === "budget" && v !== null && v !== "" && !isNaN(Number(v))) return Number(v).toLocaleString(locale()) + " $";
+  if (k === "bedrooms" && Number(v) >= 5) return "5+";
   const s = String(v);
   if (s.startsWith("season:")) return L("saison : ", "season: ") + s.slice(7);
   const x = VALUES[s]; return x ? L(x[0], x[1]) : s;

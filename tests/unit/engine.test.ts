@@ -41,8 +41,10 @@ describe("conversation engine — acceptance C01–C16, U05, U08", () => {
   });
 
   it("C05 visitor skips budget: continues, field marked skipped (not false)", () => {
-    const { state, outs } = converse([{ type: "select_intent", intent: "buyer" }, "Laval", "Un condo", "Je préfère ne pas dire"]);
-    expect(outs[2].state.pending).toBe("budget");
+    const { state, outs } = converse([{ type: "select_intent", intent: "buyer" }, "Laval", "Un condo", "3", "Je préfère ne pas dire"]);
+    expect(outs[2].state.pending).toBe("bedrooms");
+    expect(outs[3].state.fields.bedrooms?.value).toBe(3);
+    expect(outs[3].state.pending).toBe("budget");
     expect(state.fields.budget).toMatchObject({ status: "skipped", value: null });
     expect(state.pending).toBe("timeline");
   });
@@ -125,6 +127,19 @@ describe("conversation engine — acceptance C01–C16, U05, U08", () => {
     expect(state.fields.area?.value).toBe("Laval");
     expect(state.fields.budget?.value).toBe(400000);
     expect(last.reply).toMatch(/timeline/i);
+  });
+
+  it("tap-to-answer: offered choices are accepted, anything else is ignored; slider budget; free-text visitors get no extra question", () => {
+    const { state, outs } = converse([{ type: "select_intent", intent: "buyer" }, { type: "answer", field: "area", value: "Laval" },
+      { type: "answer", field: "property_type", value: "castle" }, { type: "answer", field: "property_type", value: "house" },
+      { type: "answer", field: "bedrooms", value: 4 }, { type: "answer", field: "budget", value: 625000 }, { type: "answer", field: "timeline", value: "3-6m" }]);
+    expect((outs[0].ui.find((u) => u.type === "choices") as any)?.options.map((o: any) => o.value)).toEqual(["Laval", "Blainville"]);
+    expect(outs[2].state.fields.property_type).toBeUndefined();
+    expect(outs[3].ui[0]).toMatchObject({ type: "choices", field: "bedrooms" });
+    expect(outs[4].ui[0]).toMatchObject({ type: "budget_slider", min: 100000, max: 2000000 });
+    expect(state.fields).toMatchObject({ area: { value: "Laval", provenance: "ui_selection" }, property_type: { value: "house" }, bedrooms: { value: 4 }, budget: { value: 625000 }, timeline: { value: "3-6m" } });
+    expect(state.pending).toBe("name");
+    expect(converse([{ type: "select_intent", intent: "buyer" }, { type: "answer", field: "budget", value: 10 }]).state.fields.budget).toBeUndefined();
   });
 
   it("sensitive identifiers are redacted and flagged", () => {

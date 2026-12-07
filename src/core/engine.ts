@@ -8,9 +8,9 @@ import {
   CORRECTION_RE, DECLINE_CONTACT_RE, SKIP_RE, detectLanguage, invalidContactAttempt, parseAddress, parseArea, parseBedrooms,
   parseBudget, parseEmail, parseListingRef, parseMustSellFirst, parseName, parsePhone, parsePreapproval, parsePropertyType, parseTimeline,
 } from "./parsers";
-import { MSG, professionalReferral, questionFor, uiActionsFor } from "./replies";
+import { BUDGET_RANGE, choiceOptions, MSG, professionalReferral, questionFor, uiActionsFor } from "./replies";
 import { ELIGIBILITY_RE, looksDiscriminatory, looksLikeInjection } from "./safety";
-import type { BrokerContext, ConvState, ConvStateName, FaqArticle, FieldKey, Intent, Pending, Provenance, UiAction, VisitorAction } from "./types";
+import type { BrokerContext, ChoiceField, ConvState, ConvStateName, FaqArticle, FieldKey, Intent, Pending, Provenance, UiAction, VisitorAction } from "./types";
 
 export interface ValidatedProposal {
   reply: string;
@@ -42,9 +42,9 @@ const ASK_LIST: Partial<Record<Intent, FieldKey[]>> = {
   visit: ["listing_ref", "visit_timing"],
   valuation: ["sell_location"],
   seller: ["sell_location", "timeline"],
-  buyer: ["area", "property_type", "budget", "timeline"],
+  buyer: ["area", "property_type", "bedrooms", "budget", "timeline"],
   investor: ["area", "property_type", "budget", "timeline"],
-  rental: ["area"],
+  rental: ["area", "bedrooms"],
 };
 const INTENT_ORDER: Intent[] = ["visit", "valuation", "seller", "buyer", "investor", "rental"];
 const QUESTION_CAP = 5;
@@ -72,9 +72,27 @@ export function isPriority(s: ConvState): boolean {
   return s.handoverRequested || s.intents.includes("visit") || s.intents.includes("valuation") || s.fields.timeline?.value === "asap";
 }
 
+/**
+ * Bedrooms is a detail question: asked only in the guided (question-by-question) flow and for homes, never to a
+ * visitor who already described the whole project in one message (C01: no extra questions).
+ */
+function shouldAsk(s: ConvState, k: FieldKey): boolean {
+  if (k !== "bedrooms") return true;
+  if (s.intents.includes("rental")) return s.askedCount >= 1;
+  const t = s.fields.property_type;
+  const guided = !!t && (t.provenance === "ui_selection" || t.provenance === "user_confirmed"); // answered our question, not volunteered
+  return guided && t!.status === "provided" && ["condo", "house", "chalet", "plex"].includes(String(t!.value));
+}
 function nextProjectField(s: ConvState): FieldKey | null {
-  for (const i of INTENT_ORDER) if (s.intents.includes(i)) for (const k of ASK_LIST[i] ?? []) if (!done(s, k)) return k;
+  for (const i of INTENT_ORDER) if (s.intents.includes(i)) for (const k of ASK_LIST[i] ?? []) if (!done(s, k) && shouldAsk(s, k)) return k;
   return null;
+}
+
+/** A tapped answer is accepted only if it is one of the options offered (or a budget in the accepted range). */
+export function validChoice(field: ChoiceField, value: string | number, intents: Intent[], broker: BrokerContext): string | number | null {
+  if (field === "budget") { const n = Number(value); return Number.isInteger(n) && n >= BUDGET_RANGE.accept[0] && n <= BUDGET_RANGE.accept[1] ? n : null; }
+  const hit = choiceOptions(field, intents, broker).find((o) => o.value === value);
+  return hit ? hit.value : null;
 }
 
 export function computePending(s: ConvState): Pending {
@@ -160,6 +178,10 @@ export function runTurn(input: TurnInput): TurnOutput {
     flags.skipped = k; flags.changed.push(k);
     parts.push(MSG.skipped[L]);
   }
+  if (action?.type === "answer") {
+    const v = validChoice(action.field, action.value, s.intents, input.broker);
+    if (v !== null) setField(s, flags, action.field, v, `ui:choice:${v}`, "ui_selection", true);
+  }
   if (text && DECLINE_CONTACT_RE.test(text)) { s.declinedContact = true; parts.push(MSG.declined[L]); }
   if (text && s.declinedContact && (parseEmail(text) || parsePhone(text))) s.declinedContact = false; // volunteering details later is allowed
 
@@ -202,7 +224,9 @@ export function runTurn(input: TurnInput): TurnOutput {
     const pre = parsePreapproval(text); if (pre) put("preapproval", pre.value, pre.evidence);
     const msf = parseMustSellFirst(text);
     if (msf) { put("must_sell_first", msf.value, msf.evidence); addIntent(s, "buyer", input.broker); addIntent(s, "seller", input.broker); }
-    const beds = parseBedrooms(text); if (beds) put("bedrooms", beds.value, beds.evidence);
+    const bare = pend === "bedrooms" ? text.match(/^\s*([1-9])\s*\+?\s*$/) : null; // « 3 » answering the bedrooms question
+    const beds = parseBedrooms(text) ?? (bare ? { value: Math.min(5, Number(bare[1])), evidence: bare[0].trim() } : null);
+    if (beds) put("bedrooms", beds.value, beds.evidence);
 
     // Validated model proposals fill gaps only; deterministic values take precedence.
     for (const f of input.proposal?.fields ?? []) if (!flags.changed.includes(f.key)) put(f.key, f.value, f.evidence, "extracted");
@@ -256,7 +280,7 @@ function finish(s: ConvState, prevPending: Pending, parts: string[], faqIds: str
   if (!next && s.inquiryConsent === true && flags.changed.length) q = MSG.completed[s.locale];
   if (nothingUnderstood && next === prevPending) parts.push(MSG.fallbackHint[s.locale]);
   const reply = [...parts, q].filter(Boolean).join(" ").trim() || MSG.fallbackHint[s.locale];
-  return { state: s, reply, ui: uiActionsFor(next, s.locale, broker, { allowSkip: true }), faqIds, flags, modelAllowed };
+  return { state: s, reply, ui: uiActionsFor(next, s.locale, broker, { allowSkip: true, intents: s.intents }), faqIds, flags, modelAllowed };
 }
 
 /** Explicit consent from the UI (never inferred from text). The server records it in `consents`. */
