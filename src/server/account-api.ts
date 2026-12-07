@@ -6,6 +6,7 @@ import { HttpError, json, readJson } from "./http";
 import { login, requireUser, sessionCookie, setupTokenMatches, validatePassword } from "./auth";
 import { rateLimit } from "./ratelimit";
 import { initialPlatformSetup } from "./provision";
+import { setupTokenRequired } from "./auto-secrets";
 import { env } from "./env";
 import { ipHash } from "./crypto";
 
@@ -16,12 +17,12 @@ export async function handleAuth(req: Request, sub: string, ctx: { ip?: string }
     return json({ ok: true }, { headers: { "set-cookie": sessionCookie(await login(b.email, b.password)) } });
   }
   if (req.method === "POST" && sub === "/logout") return json({ ok: true }, { headers: { "set-cookie": sessionCookie("", 0) } });
-  if (req.method === "GET" && sub === "/setup-status") return json({ needsSetup: !(await one(service(), `SELECT 1 FROM users LIMIT 1`)) });
+  if (req.method === "GET" && sub === "/setup-status") return json({ needsSetup: !(await one(service(), `SELECT 1 FROM users LIMIT 1`)), needsToken: setupTokenRequired() });
   if (req.method === "POST" && sub === "/setup") {
     // One-time creation of the first platform super-admin, gated by SETUP_TOKEN.
-    const b = z.object({ token: z.string().max(200), email: z.string().email().max(200), password: z.string().max(200), name: z.string().max(100).optional() }).parse(await readJson(req));
+    const b = z.object({ token: z.string().max(200).default(""), email: z.string().email().max(200), password: z.string().max(200), name: z.string().max(100).optional() }).parse(await readJson(req));
     if (await one(service(), `SELECT 1 FROM users LIMIT 1`)) throw new HttpError(409, "already_setup");
-    if (!setupTokenMatches(b.token)) throw new HttpError(403, "invalid_setup_token");
+    if (setupTokenRequired() && !setupTokenMatches(b.token)) throw new HttpError(403, "invalid_setup_token");
     const err = validatePassword(b.password); if (err) throw new HttpError(400, "weak_password", err);
     const u = await one<{ id: string }>(service(), `INSERT INTO users (email, name, password_hash, is_super_admin) VALUES (lower($1),$2,$3,true) RETURNING id`, [b.email, b.name ?? null, await hashPassword(b.password)]);
     await initialPlatformSetup(u!.id, new URL(req.url).origin, { knowledgeAsTestFixture: env("KNOWLEDGE_AS_TEST_FIXTURE") === "true" });

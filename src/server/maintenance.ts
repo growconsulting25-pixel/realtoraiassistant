@@ -1,9 +1,11 @@
 import { many, service, withTenant } from "./db";
 import { audit } from "./audit";
 import { processOutbox } from "./outbox";
+import { ensureSecrets } from "./auto-secrets";
 
 /** Scheduled every minute: CRM outbox; hourly-ish housekeeping: retention purge and rate-limit cleanup. */
 export async function runMaintenance(opts: { retention?: boolean } = {}) {
+  await ensureSecrets();
   const outbox = await processOutbox({ limit: 50 });
   let purged = 0;
   if (opts.retention) {

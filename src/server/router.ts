@@ -7,6 +7,7 @@ import { handleBillingWebhook } from "./billing";
 import { frameAncestors, resolveAssistant } from "./assistants";
 import { HttpError, errorResponse, json } from "./http";
 import { env } from "./env";
+import { ensureSecrets } from "./auto-secrets";
 import { one, service } from "./db";
 
 const PUBLIC_CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type, authorization", "access-control-max-age": "600" };
@@ -18,6 +19,7 @@ export async function route(req: Request, ctx: ReqCtx = {}): Promise<Response> {
   const c: ReqCtx = { ...ctx, selfHost };
   let m: RegExpMatchArray | null;
   try {
+    await ensureSecrets();
     // Public visitor API (token-authenticated after session creation; called from the iframe, same origin).
     if ((m = p.match(/^\/api\/(widget|chat)\//))) {
       if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: PUBLIC_CORS });
