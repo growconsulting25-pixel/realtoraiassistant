@@ -34,10 +34,12 @@ export function App({ publicId, preview }: { publicId: string; preview: boolean 
       if (d.type === "reset" && preview && e.origin === location.origin) reset();
     };
     window.addEventListener("message", onMsg);
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && window.parent !== window && !preview) window.parent.postMessage({ source: SRC, type: "close" }, "*"); };
+    window.addEventListener("keydown", onKey);
     if (preview) setInit({ hostOrigin: location.origin, path: "/preview", language: "fr" }); // dashboard preview (same origin, test conversation)
     else if (window.parent !== window) window.parent.postMessage({ source: SRC, type: "ready" }, "*"); // carries no data
     else setInit({ hostOrigin: location.origin, path: "/", language: "fr" }); // opened directly (sales demo link)
-    return () => window.removeEventListener("message", onMsg);
+    return () => { window.removeEventListener("message", onMsg); window.removeEventListener("keydown", onKey); };
   }, []);
 
   // 2. Resume a conversation from this tab, or start a new one.

@@ -67,6 +67,7 @@
     function setOpen(v: boolean) {
       open = v;
       if (open && !iframe) { iframe = makeFrame(false); panel.appendChild(iframe); } // created lazily: no session until the visitor opens
+      if (open) setTimeout(() => iframe?.focus(), 60); // move keyboard / screen-reader focus into the dialog
       panel.classList.toggle("o", open);
       btn.setAttribute("aria-expanded", String(open));
       span.textContent = open ? "×" : label || "Chat";

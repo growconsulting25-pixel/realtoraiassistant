@@ -92,7 +92,7 @@ describe("Dashboard API", () => {
     expect(frame.headers.get("content-security-policy")).toContain("https://courtier-marie.ca");
   });
 
-  it("U07 integration: secret is write-only, masked, encrypted at rest; test connection reports auth failure", async () => {
+  it("S05/integration settings: secret is write-only, masked, encrypted at rest; test connection reports auth failure", async () => {
     const t = await tenant();
     const owner = await user(t.tenantId, "owner");
     expect((await owner.call("PUT", "/dashboard/integration", { provider: "mock", secret: "mock_invalid_abcd1234" })).status).toBe(200);

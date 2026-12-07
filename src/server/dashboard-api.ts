@@ -1,6 +1,7 @@
 /** Realtor dashboard API (spec §6, §9). Every handler: membership check → RLS transaction → allowlisted input. */
 import { resolveTxt } from "node:dns/promises";
 import { z } from "zod";
+import { looksLikeInjection } from "../core/safety";
 import { INTENTS } from "../core/types";
 import { DEFAULT_MAPPING } from "../crm/mapping";
 import { createAdapter } from "./crm-factory";
@@ -254,8 +255,15 @@ async function listKnowledge(_r: Request, _a: TenantAccess, tx: Queryable) {
   const rows = await many<Record<string, unknown>>(tx, `SELECT id, tenant_id, paired_key, locale, topic, question, answer, regulated, status, version, reviewed_at, review_due_at, source_url, updated_at FROM knowledge_articles ORDER BY tenant_id NULLS FIRST, paired_key, locale`);
   return { global: rows.filter((r) => !r.tenant_id), custom: rows.filter((r) => r.tenant_id) };
 }
+/** Broker-authored answers are shown to visitors and given to the model as data: refuse instructions and markup (S03/S04). */
+function assertSafeArticle(b: z.infer<typeof Article>) {
+  for (const l of ["fr", "en"] as const) for (const t of [b[l].question, b[l].answer]) {
+    if (looksLikeInjection(t) || /<\s*\/?\s*[a-z!]/i.test(t)) throw new HttpError(400, "unsafe_content", "Answers cannot contain instructions to the assistant or HTML.");
+  }
+}
 async function createKnowledge(req: Request, a: TenantAccess, tx: Queryable) {
   const b = Article.parse(await readJson(req));
+  assertSafeArticle(b);
   const key = "custom-" + randomToken(6).toLowerCase().replace(/[^a-z0-9]/g, "x");
   for (const l of ["fr", "en"] as const) await tx.query(`INSERT INTO knowledge_articles (tenant_id, paired_key, locale, topic, question, answer, regulated, status) VALUES ($1,$2,$3,$4,$5,$6,false,'draft')`, [a.tenantId, key, l, b.topic, b[l].question, b[l].answer]);
   await audit(tx, a.tenantId, a.userId, "knowledge.created", "knowledge", key);
@@ -263,6 +271,7 @@ async function createKnowledge(req: Request, a: TenantAccess, tx: Queryable) {
 }
 async function updateKnowledge(req: Request, a: TenantAccess, tx: Queryable, [key]: string[]) {
   const b = Article.parse(await readJson(req));
+  assertSafeArticle(b);
   let n = 0;
   for (const l of ["fr", "en"] as const) n += (await tx.query(`UPDATE knowledge_articles SET topic=$2, question=$3, answer=$4, status='draft', version=version+1, updated_at=now() WHERE paired_key=$1 AND locale=$5 AND tenant_id IS NOT NULL RETURNING id`, [key, b.topic, b[l].question, b[l].answer, l])).rows.length;
   if (!n) throw new HttpError(404, "not_found"); // global articles are read-only for brokers (and invisible to UPDATE under RLS)
