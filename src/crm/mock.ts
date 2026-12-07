@@ -29,10 +29,14 @@ export const accountOf = (secret: string) => createHash("sha256").update("mock:"
 
 export class MockCrmAdapter implements CrmAdapter {
   readonly provider = "mock";
-  readonly capabilities = { idempotentUpsert: true, tags: true, pipelines: false, workflows: true };
+  readonly capabilities: { idempotentUpsert: boolean; tags: boolean; pipelines: boolean; workflows: boolean };
   readonly calls: string[] = [];
   private account: string;
-  constructor(private secret: string, private store: MockStore) { this.account = accountOf(secret); }
+  /** A credential starting with "mock_noidem_" simulates a CRM without idempotency keys (reconciliation by lookup). */
+  constructor(private secret: string, private store: MockStore) {
+    this.account = accountOf(secret);
+    this.capabilities = { idempotentUpsert: !secret.startsWith("mock_noidem_"), tags: true, pipelines: false, workflows: true };
+  }
 
   private fault(op: string): MockFault | null {
     this.calls.push(op);
@@ -54,9 +58,10 @@ export class MockCrmAdapter implements CrmAdapter {
     const f = this.fault("upsert");
     if (f && f !== "timeout_after_write") return this.err<{ id: string; created: boolean }>(f);
     if (!input.email && !input.phone) return this.err<{ id: string; created: boolean }>("validation");
-    const replay = (await this.store.find(this.account, { key }))[0];
+    const replay = this.capabilities.idempotentUpsert ? (await this.store.find(this.account, { key }))[0] : undefined;
     if (replay) return { ok: true as const, value: { id: replay.id, created: false } }; // idempotent replay: no duplicate
-    const existing = externalId ? (await this.store.find(this.account, { id: externalId }))[0] : (await this.store.find(this.account, { email: input.email, phone: input.phone }))[0];
+    // Without an external ID, a CRM lacking idempotency creates a new record (the worker must reconcile first).
+    const existing = externalId ? (await this.store.find(this.account, { id: externalId }))[0] : this.capabilities.idempotentUpsert ? (await this.store.find(this.account, { email: input.email, phone: input.phone }))[0] : undefined;
     const rec: MockRecord = existing ?? { id: "mock_" + randomUUID(), account: this.account, email: null, phone: null, data: {}, tags: [], workflows: [], idempotency_keys: [] };
     rec.email = input.email ?? rec.email; rec.phone = input.phone ?? rec.phone;
     // Merge: fields not sent are preserved (R06).
