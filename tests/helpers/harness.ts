@@ -6,6 +6,7 @@ import { createTenant, importGlobalKnowledge, type NewTenant } from "../../src/s
 import { invalidateAssistants } from "../../src/server/assistants";
 import { createSession, handleConsent, handleMessage, handleStatus } from "../../src/server/chat";
 import { setModelOverride } from "../../src/providers";
+import { setAddressProvider, type AddressProvider } from "../../src/server/address";
 import type { PGlite } from "@electric-sql/pglite";
 
 export const HOST = "http://localhost:3000";
@@ -18,6 +19,7 @@ export async function setup() {
   setMockStore(store);
   clearMockFaults();
   setModelOverride(null); // deterministic-only unless a test injects a fake model
+  setAddressProvider(fakeAddresses); // never call the government geocoder from tests
   invalidateAssistants();
   await importGlobalKnowledge("spec/knowledge_base.json", { publishAsDevFixture: true });
   return { db, pg: pg as PGlite, store, bg: [] as Promise<unknown>[] };
@@ -57,3 +59,13 @@ export class Visitor {
   async status() { return (await handleStatus(this.req("status", undefined, "GET"), this.conversationId)).json(); }
   async flush() { await Promise.all(this.bg.splice(0)); }
 }
+
+/** Stand-in for Adresses Québec with the response shapes observed on the live service. */
+export const REAL_ADDRESS = { text: "1000 rue Sherbrooke Ouest, Montréal H3A3G4", key: "magic-key-1000-sherbrooke" };
+export const fakeAddresses: AddressProvider = {
+  async suggest(q) { return /sherbrooke/i.test(q) ? [REAL_ADDRESS] : []; },
+  async verify(text, key) {
+    return key === REAL_ADDRESS.key && text === REAL_ADDRESS.text
+      ? { label: REAL_ADDRESS.text, postalCode: "H3A3G4", city: "Montréal", lat: 45.50255, lon: -73.57504, source: "adresses-quebec" } : null;
+  },
+};

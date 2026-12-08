@@ -35,6 +35,7 @@ export function questionFor(p: Pending, intents: Intent[], lang: Lang, broker: B
 
 export const MSG = {
   ack: t("Parfait.", "Got it."),
+  addressUnverified: t("Je n’ai pas pu confirmer cette adresse dans le répertoire officiel des adresses du Québec. Pouvez-vous la choisir de nouveau dans la liste, ou l’écrire ?", "I couldn’t confirm that address in Québec’s official address repository. Could you pick it again from the list, or type it?"),
   skipped: t("Pas de problème, on peut s’en passer.", "No problem, we can skip that."),
   invalidEmail: t("Ce courriel ne semble pas valide. Pouvez-vous le vérifier ?", "That email doesn’t look valid. Could you check it?"),
   invalidPhone: t("Ce numéro ne semble pas valide. Pouvez-vous le vérifier, avec l’indicatif régional ?", "That number doesn’t look valid. Could you check it, including the area code?"),
@@ -95,7 +96,11 @@ export function choiceOptions(field: ChoiceField, intents: Intent[], broker: Bro
 
 export function uiActionsFor(p: Pending, lang: Lang, broker: BrokerContext, opts: { allowSkip: boolean; intents?: Intent[] }): UiAction[] {
   const out: UiAction[] = [];
-  if (p === "budget") out.push({ type: "budget_slider", field: "budget", min: BUDGET_RANGE.min, max: BUDGET_RANGE.max, step: BUDGET_RANGE.step, initial: BUDGET_RANGE.initial,
+  if (p === "sell_location" || p === "listing_ref") out.push({ type: "address_picker", field: p,
+    placeholder: lang === "fr" ? "Commencez à taper l’adresse (ex. 1000 rue Sherbrooke Ouest)" : "Start typing the address (e.g. 1000 rue Sherbrooke Ouest)",
+    unitLabel: lang === "fr" ? "App. / unité (facultatif)" : "Apt / unit (optional)", source: "Adresses Québec",
+    typeHint: p === "listing_ref" ? (lang === "fr" ? "Vous pouvez aussi écrire le numéro Centris." : "You can also type the Centris number.") : (lang === "fr" ? "Vous pouvez aussi simplement écrire le secteur." : "You can also just type the area.") });
+  else if (p === "budget") out.push({ type: "budget_slider", field: "budget", min: BUDGET_RANGE.min, max: BUDGET_RANGE.max, step: BUDGET_RANGE.step, initial: BUDGET_RANGE.initial,
     confirmLabel: lang === "fr" ? "Confirmer" : "Confirm", maxLabel: lang === "fr" ? "2 M$ et plus" : "$2M+" });
   else if (p && (CHOICE_FIELDS as readonly string[]).includes(p)) {
     const o = choiceOptions(p as ChoiceField, opts.intents ?? [], broker);

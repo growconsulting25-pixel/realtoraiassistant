@@ -10,6 +10,7 @@ import {
 } from "./parsers";
 import { BUDGET_RANGE, choiceOptions, MSG, professionalReferral, questionFor, uiActionsFor } from "./replies";
 import { ELIGIBILITY_RE, looksDiscriminatory, looksLikeInjection } from "./safety";
+import { ADDRESS_FIELDS } from "./types";
 import type { BrokerContext, ChoiceField, ConvState, ConvStateName, FaqArticle, FieldKey, Intent, Pending, Provenance, UiAction, VisitorAction } from "./types";
 
 export interface ValidatedProposal {
@@ -29,6 +30,8 @@ export interface TurnInput {
   faqs: FaqArticle[];
   sensitiveRedacted?: boolean;
   proposal?: ValidatedProposal | null;
+  /** Set by the server after confirming a picked address with Adresses Québec (never by the client). */
+  addressCheck?: { field: "sell_location" | "listing_ref"; label: string } | "failed" | null;
 }
 
 export interface TurnFlags {
@@ -89,7 +92,9 @@ function nextProjectField(s: ConvState): FieldKey | null {
 }
 
 /** A tapped answer is accepted only if it is one of the options offered (or a budget in the accepted range). */
-export function validChoice(field: ChoiceField, value: string | number, intents: Intent[], broker: BrokerContext): string | number | null {
+export function validChoice(field: ChoiceField, value: unknown, intents: Intent[], broker: BrokerContext): string | number | null {
+  if ((ADDRESS_FIELDS as readonly string[]).includes(field)) return null; // addresses are only accepted once verified by the server
+  if (typeof value !== "string" && typeof value !== "number") return null;
   if (field === "budget") { const n = Number(value); return Number.isInteger(n) && n >= BUDGET_RANGE.accept[0] && n <= BUDGET_RANGE.accept[1] ? n : null; }
   const hit = choiceOptions(field, intents, broker).find((o) => o.value === value);
   return hit ? hit.value : null;
@@ -178,7 +183,13 @@ export function runTurn(input: TurnInput): TurnOutput {
     flags.skipped = k; flags.changed.push(k);
     parts.push(MSG.skipped[L]);
   }
-  if (action?.type === "answer") {
+  if (action?.type === "answer" && (ADDRESS_FIELDS as readonly string[]).includes(action.field)) {
+    const chk = input.addressCheck;
+    if (chk && chk !== "failed" && chk.field === action.field) {
+      setField(s, flags, chk.field, chk.label, "ui:address:adresses-quebec", "ui_selection", true);
+      if (s.fields[chk.field]?.value === chk.label) s.fields[chk.field]!.verified = "adresses-quebec";
+    } else parts.push(MSG.addressUnverified[L]);
+  } else if (action?.type === "answer") {
     const v = validChoice(action.field, action.value, s.intents, input.broker);
     if (v !== null) setField(s, flags, action.field, v, `ui:choice:${v}`, "ui_selection", true);
   }

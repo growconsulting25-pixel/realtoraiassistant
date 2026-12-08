@@ -25,6 +25,7 @@ export interface FieldValue {
   provenance: Provenance;
   evidence: string;          // verbatim visitor text (or "ui:<action>")
   revision: number;          // increments on each accepted change
+  verified?: "adresses-quebec"; // address confirmed against the official Québec address repository
 }
 export type Fields = Partial<Record<FieldKey, FieldValue>>;
 
@@ -81,14 +82,17 @@ export type UiAction =
   | { type: "consent_form"; noticeVersion: string; privacyUrl: string | null; inquiryLabel: string; marketingLabel: string; declineLabel: string; submitLabel: string }
   | { type: "contact_alternative"; email: string | null; phone: string | null }
   | { type: "choices"; field: ChoiceField; options: { value: string | number; label: string }[] }
+  | { type: "address_picker"; field: "sell_location" | "listing_ref"; placeholder: string; unitLabel: string; source: string; typeHint: string }
   | { type: "budget_slider"; field: "budget"; min: number; max: number; step: number; initial: number; confirmLabel: string; maxLabel: string };
 
 export type VisitorAction =
   | { type: "select_intent"; intent: Intent }
   | { type: "skip" }
   | { type: "set_language"; language: Lang }
-  | { type: "answer"; field: ChoiceField; value: string | number };
+  | { type: "answer"; field: ChoiceField; value: string | number | { text: string; key: string; unit?: string } };
 
 /** Questions that can be answered with a tap (buttons or slider) instead of typing. */
-export const CHOICE_FIELDS = ["area", "property_type", "bedrooms", "budget", "timeline", "visit_timing"] as const;
+export const CHOICE_FIELDS = ["area", "property_type", "bedrooms", "budget", "timeline", "visit_timing", "sell_location", "listing_ref"] as const;
+/** Fields answered with the address picker; the server confirms the address before the engine sees it. */
+export const ADDRESS_FIELDS = ["sell_location", "listing_ref"] as const;
 export type ChoiceField = (typeof CHOICE_FIELDS)[number];

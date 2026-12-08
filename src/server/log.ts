@@ -8,6 +8,7 @@ export function redact(s: string): string {
 }
 
 export function log(level: "info" | "warn" | "error", event: string, data: Record<string, unknown> = {}) {
-  const line = redact(JSON.stringify({ level, event, at: new Date().toISOString(), ...data }));
+  // The timestamp is added after redaction: an ISO date would otherwise look like a phone number.
+  const line = `{"at":"${new Date().toISOString()}",` + redact(JSON.stringify({ level, event, ...data })).slice(1);
   (level === "error" ? console.error : level === "warn" ? console.warn : console.log)(line);
 }

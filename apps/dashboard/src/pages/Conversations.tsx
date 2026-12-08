@@ -60,7 +60,7 @@ function ConversationDetail({ id }: { id: string }) {
           <aside className="space-y-3 text-sm">
             <h3 className="label">{L("Informations recueillies", "Collected details")}</h3>
             {fields.length ? <dl className="space-y-1.5">{fields.map(([k, v]) => (
-              <div key={k}><dt className="text-xs text-slate-500">{fieldLabel(k)}</dt><dd>{v.status === "skipped" ? <i className="text-slate-400">{L("passé", "skipped")}</i> : valueLabel(k, v.value)}</dd></div>))}</dl>
+              <div key={k}><dt className="text-xs text-slate-500">{fieldLabel(k)}</dt><dd>{v.status === "skipped" ? <i className="text-slate-400">{L("passé", "skipped")}</i> : valueLabel(k, v.value)}{(v as { verified?: string }).verified && <span className="badge ml-1 bg-emerald-100 text-emerald-800">✓ {L("vérifiée", "verified")}</span>}</dd></div>))}</dl>
               : <p className="text-slate-500">—</p>}
             <div className="text-xs text-slate-500">{data.conversation.is_test ? L("Conversation de test", "Test conversation") : ""}</div>
           </aside>

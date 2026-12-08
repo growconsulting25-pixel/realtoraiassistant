@@ -82,7 +82,8 @@ function LeadDetail({ id, role, onClose, onToast }: { id: string; role: Role; on
               <dt className="text-slate-500">{L("Téléphone", "Phone")}</dt><dd className="col-span-2">{l.normalized_phone ?? "—"}</dd>
               <dt className="text-slate-500">{L("Langue", "Language")}</dt><dd className="col-span-2">{l.language?.toUpperCase()}</dd>
               <dt className="text-slate-500">{L("Projet", "Project")}</dt><dd className="col-span-2">{(l.intents ?? []).map(intentLabel).join(", ")}</dd>
-              {Object.entries(l.project_json ?? {}).map(([k, v]) => <Fragment key={k}><dt className="text-slate-500">{fieldLabel(k)}</dt><dd className="col-span-2">{valueLabel(k, v)}</dd></Fragment>)}
+              {Object.entries(l.project_json ?? {}).filter(([k]) => !k.endsWith("_verified")).map(([k, v]) => <Fragment key={k}><dt className="text-slate-500">{fieldLabel(k)}</dt><dd className="col-span-2">{valueLabel(k, v)}
+                {l.project_json?.[`${k}_verified`] && <span className="badge ml-2 bg-emerald-100 text-emerald-800" title="Adresses Québec">✓ {L("Adresse vérifiée", "Verified address")}</span>}</dd></Fragment>)}
               <dt className="text-slate-500">ID CRM</dt><dd className="col-span-2 font-mono text-xs">{l.crm_contact_id ?? "—"}</dd>
             </dl>
             <a className="text-sm font-semibold text-brand" href={`#/conversations/${l.conversation_id}`}>{L("Voir la conversation →", "View conversation →")}</a>

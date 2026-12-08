@@ -117,7 +117,8 @@ export function App({ publicId, preview }: { publicId: string; preview: boolean 
       <Header boot={boot} th={th} lang={lang} t={t} preview={preview}
         onLang={(l) => { if (l !== lang) { setLang(l); void send({ action: { type: "set_language", language: l } }, null); } }}
         onReset={reset} onClose={() => window.parent.postMessage({ source: SRC, type: "close" }, "*")} />
-      <Log msgs={msgs} busy={busy} t={t} lang={lang} onSend={send} onConsent={consent} />
+      <Log msgs={msgs} busy={busy} t={t} lang={lang} onSend={send} onConsent={consent}
+        suggest={(q) => (sess ? api.address(sess.conv, sess.token, q).then((r) => r.suggestions) : Promise.resolve([]))} />
       <Status lead={lead} alt={alt} boot={boot} t={t} />
       {err && <div class="err" role="alert">{err.code === "turn_in_progress" ? t.errBusy : err.code === "rate_limited" ? t.errRate : t.errGeneric}{err.retry && <button type="button" onClick={err.retry}>{t.retry}</button>}</div>}
       <Composer disabled={!sess || busy} t={t} onSend={(text) => send({ text }, text)} />
@@ -144,7 +145,8 @@ function Header({ boot, th, lang, t, preview, onLang, onReset, onClose }: { boot
   );
 }
 
-function Log({ msgs, busy, t, lang, onSend, onConsent }: { msgs: Msg[]; busy: boolean; t: (typeof T)[Lang]; lang: Lang; onSend: (b: { action: Record<string, unknown> }, echo: string) => void; onConsent: (i: boolean, m: boolean) => void }) {
+type Suggest = (q: string) => Promise<{ text: string; key: string }[]>;
+function Log({ msgs, busy, t, lang, onSend, onConsent, suggest }: { suggest: Suggest; msgs: Msg[]; busy: boolean; t: (typeof T)[Lang]; lang: Lang; onSend: (b: { action: Record<string, unknown> }, echo: string) => void; onConsent: (i: boolean, m: boolean) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => { const el = ref.current; if (el) el.scrollTop = el.scrollHeight; }, [msgs, busy]);
   return (
@@ -153,7 +155,7 @@ function Log({ msgs, busy, t, lang, onSend, onConsent }: { msgs: Msg[]; busy: bo
         <div class={`row ${m.role}`} key={m.id}>
           <div class="col">
             <div class={`bub ${m.role}`}>{m.role === "user" && <span class="sr">{lang === "fr" ? "Vous : " : "You: "}</span>}{m.text}</div>
-            {m.ui?.map((u) => <Action u={u} busy={busy} onSend={onSend} onConsent={onConsent} t={t} lang={lang} />)}
+            {m.ui?.map((u) => <Action u={u} busy={busy} onSend={onSend} onConsent={onConsent} t={t} lang={lang} suggest={suggest} />)}
           </div>
         </div>
       ))}
@@ -162,14 +164,57 @@ function Log({ msgs, busy, t, lang, onSend, onConsent }: { msgs: Msg[]; busy: bo
   );
 }
 
-function Action({ u, busy, onSend, onConsent, t, lang }: { u: UiAction; lang: Lang; busy: boolean; onSend: (b: { action: Record<string, unknown> }, echo: string) => void; onConsent: (i: boolean, m: boolean) => void; t: (typeof T)[Lang] }) {
+function Action({ u, busy, onSend, onConsent, t, lang, suggest }: { suggest: Suggest; u: UiAction; lang: Lang; busy: boolean; onSend: (b: { action: Record<string, unknown> }, echo: string) => void; onConsent: (i: boolean, m: boolean) => void; t: (typeof T)[Lang] }) {
   if (u.type === "intent_buttons") return <div class="chips">{u.options.map((o) => <button type="button" class="chip" disabled={busy} onClick={() => onSend({ action: { type: "select_intent", intent: o.intent } }, o.label)}>{o.label}</button>)}</div>;
   if (u.type === "skip_button") return <div class="chips"><button type="button" class="chip ghost" disabled={busy} onClick={() => onSend({ action: { type: "skip" } }, u.label)}>{u.label}</button></div>;
   if (u.type === "choices") return <div class="chips" role="group">{u.options.map((o) => <button type="button" class="chip" disabled={busy} onClick={() => onSend({ action: { type: "answer", field: u.field, value: o.value } }, o.label)}>{o.label}</button>)}</div>;
+  if (u.type === "address_picker") return <AddressPicker u={u} busy={busy} onSend={onSend} suggest={suggest} lang={lang} />;
   if (u.type === "budget_slider") return <BudgetSlider u={u} busy={busy} onSend={onSend} lang={lang} />;
   if (u.type === "contact_alternative") return <ContactCard email={u.email} phone={u.phone} />;
   if (u.type === "consent_form") return <ConsentForm u={u} busy={busy} onConsent={onConsent} t={t} />;
   return null;
+}
+
+/** Address autocomplete backed by Adresses Québec (via our server). ARIA combobox pattern; keyboard: ↑ ↓ Enter Esc. */
+function AddressPicker({ u, busy, onSend, suggest, lang }: { u: Extract<UiAction, { type: "address_picker" }>; busy: boolean; onSend: (b: { action: Record<string, unknown> }, echo: string) => void; suggest: Suggest; lang: Lang }) {
+  const [q, setQ] = useState("");
+  const [items, setItems] = useState<{ text: string; key: string }[]>([]);
+  const [active, setActive] = useState(-1);
+  const [picked, setPicked] = useState<{ text: string; key: string } | null>(null);
+  const [unit, setUnit] = useState("");
+  const [loading, setLoading] = useState(false);
+  const seq = useRef(0);
+  useEffect(() => {
+    if (picked || q.trim().length < 4) { setItems([]); return; }
+    const id = ++seq.current;
+    const h = setTimeout(() => { setLoading(true); suggest(q.trim()).then((r) => { if (id === seq.current) { setItems(r); setActive(-1); } }).catch(() => {}).finally(() => { if (id === seq.current) setLoading(false); }); }, 250);
+    return () => clearTimeout(h);
+  }, [q, picked]);
+  const choose = (s: { text: string; key: string }) => { setPicked(s); setItems([]); setQ(s.text); };
+  const listId = `addr-${u.field}`;
+  const fr = lang === "fr";
+  return (
+    <div class="addr">
+      <input type="text" role="combobox" aria-expanded={items.length > 0} aria-controls={listId} aria-autocomplete="list" autoComplete="off"
+        aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined} aria-label={u.placeholder} placeholder={u.placeholder} value={q} disabled={busy}
+        onInput={(e) => { setPicked(null); setQ((e.target as HTMLInputElement).value); }}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown" && items.length) { e.preventDefault(); setActive((active + 1) % items.length); }
+          else if (e.key === "ArrowUp" && items.length) { e.preventDefault(); setActive((active - 1 + items.length) % items.length); }
+          else if (e.key === "Enter" && active >= 0 && items[active]) { e.preventDefault(); choose(items[active]); }
+          else if (e.key === "Escape" && items.length) { e.stopPropagation(); setItems([]); }
+        }} />
+      {items.length > 0 && <ul id={listId} role="listbox" class="addr-list">{items.map((s, i) => (
+        <li id={`${listId}-${i}`} role="option" aria-selected={i === active} class={i === active ? "on" : ""} onMouseDown={(e) => { e.preventDefault(); choose(s); }}>{s.text}</li>))}</ul>}
+      {!picked && q.trim().length >= 4 && !loading && !items.length && <div class="addr-hint">{fr ? "Aucune adresse trouvée. Vérifiez le numéro et le nom de la rue." : "No address found. Check the number and street name."}</div>}
+      {picked && <>
+        <div class="addr-ok">✓ {fr ? "Adresse trouvée dans le répertoire officiel" : "Address found in the official repository"}</div>
+        <input type="text" class="addr-unit" maxLength={12} placeholder={u.unitLabel} aria-label={u.unitLabel} value={unit} onInput={(e) => setUnit((e.target as HTMLInputElement).value.replace(/[^\p{L}\d -]/gu, ""))} />
+        <button type="button" class="primary" disabled={busy} onClick={() => onSend({ action: { type: "answer", field: u.field, value: { text: picked.text, key: picked.key, ...(unit.trim() ? { unit: unit.trim() } : {}) } } }, unit.trim() ? `${picked.text} (app. ${unit.trim()})` : picked.text)}>{fr ? "Confirmer l’adresse" : "Confirm address"}</button>
+      </>}
+      <div class="addr-src">{u.typeHint} {fr ? "Source :" : "Source:"} {u.source}</div>
+    </div>
+  );
 }
 
 function BudgetSlider({ u, busy, onSend, lang: l }: { lang: Lang; u: Extract<UiAction, { type: "budget_slider" }>; busy: boolean; onSend: (b: { action: Record<string, unknown> }, echo: string) => void }) {

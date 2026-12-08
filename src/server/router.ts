@@ -1,5 +1,5 @@
 /** Single entry point for /api/* and /w/:publicId. Kept framework-free so Netlify, the dev server and tests share it. */
-import { createSession, handleConsent, handleMessage, handleStatus, type ReqCtx } from "./chat";
+import { createSession, handleAddressSuggest, handleConsent, handleMessage, handleStatus, type ReqCtx } from "./chat";
 import { handleDashboard } from "./dashboard-api";
 import { handleAdmin } from "./admin-api";
 import { handleAuth, handleMe } from "./account-api";
@@ -47,6 +47,7 @@ async function visitor(req: Request, p: string, c: ReqCtx): Promise<Response> {
     if (req.method === "POST" && (m = p.match(/^\/api\/chat\/([\w-]+)\/messages$/))) return await handleMessage(req, m[1], c);
     if (req.method === "POST" && (m = p.match(/^\/api\/chat\/([\w-]+)\/consent$/))) return await handleConsent(req, m[1], c);
     if (req.method === "GET" && (m = p.match(/^\/api\/chat\/([\w-]+)\/status$/))) return await handleStatus(req, m[1]);
+    if (req.method === "GET" && (m = p.match(/^\/api\/chat\/([\w-]+)\/address$/))) return await handleAddressSuggest(req, m[1], c);
     throw new HttpError(404, "not_found");
   } catch (e) { return errorResponse(e); }
 }

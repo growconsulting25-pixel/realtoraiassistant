@@ -66,3 +66,14 @@ button:disabled{cursor:not-allowed}
 .slider input[type=range]{width:100%;accent-color:var(--p);height:28px}
 .sr-scale{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:-6px}
 .slider .primary{align-self:flex-start}
+.addr{display:flex;flex-direction:column;gap:8px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;width:100%;min-width:250px;position:relative}
+.addr input{font:inherit;font-size:14px;border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;outline:none;width:100%}
+.addr input:focus{border-color:var(--p)}
+.addr-list{list-style:none;margin:0;padding:4px;border:1px solid var(--line);border-radius:10px;max-height:220px;overflow:auto}
+.addr-list li{padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13.5px}
+.addr-list li.on,.addr-list li:hover{background:var(--soft);color:var(--p)}
+.addr-ok{font-size:12.5px;color:#1d7a47}
+.addr-hint{font-size:12.5px;color:#8a4b00}
+.addr-src{font-size:11px;color:var(--muted)}
+.addr .primary{align-self:flex-start}
+@media (max-width:520px){.addr input{font-size:16px}}

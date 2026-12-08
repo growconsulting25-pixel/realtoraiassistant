@@ -27,7 +27,10 @@ export async function syncLead(tx: Queryable, tenantId: string, conversationId: 
   if (!name || (!email && !phone) || !intents.length || consent?.granted !== true) return { leadId: null, created: false, revision: null, conflict: null };
 
   const project: Record<string, string | number | null> = {};
-  for (const k of PROJECT_KEYS) if (f[k]?.status === "provided") project[k] = f[k]!.value;
+  for (const k of PROJECT_KEYS) if (f[k]?.status === "provided") {
+    project[k] = f[k]!.value;
+    if (f[k]!.verified) project[`${k}_verified`] = f[k]!.verified!; // e.g. sell_location_verified = "adresses-quebec"
+  }
   const qual = qualification(s), priority = isPriority(s);
   const summary = summarize(intents, project, s.locale);
   const channel = f.preferred_channel?.status === "provided" ? String(f.preferred_channel.value) : email ? "email" : "phone";

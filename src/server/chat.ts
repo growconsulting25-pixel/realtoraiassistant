@@ -3,13 +3,14 @@
  * The engine is authoritative; the optional model is bounded, validated and replaceable by a deterministic reply.
  */
 import { z } from "zod";
-import { applyConsent, runTurn, type TurnOutput, type ValidatedProposal } from "../core/engine";
+import { applyConsent, runTurn, type TurnInput, type TurnOutput, type ValidatedProposal } from "../core/engine";
 import { toFaq } from "../core/knowledge-seed";
 import { guardReply, validateModelOutput } from "../core/model-output";
 import { OUTPUT_SCHEMA, PROMPT_VERSION, systemPrompt, userPrompt } from "../core/prompt";
 import { MSG, uiActionsFor } from "../core/replies";
+import { getAddressProvider } from "./address";
 import { redactSensitive } from "../core/safety";
-import { initialState, INTENTS, CHOICE_FIELDS, type ConvState, type FaqArticle, type Lang, type UiAction } from "../core/types";
+import { initialState, INTENTS, CHOICE_FIELDS, ADDRESS_FIELDS, type ConvState, type FaqArticle, type Lang, type UiAction } from "../core/types";
 import { estimateCostMicroCad, getModel, modelLimits } from "../providers";
 import { ModelError } from "../providers/types";
 import { hostAllowed, resolveAssistant, type AssistantCtx } from "./assistants";
@@ -35,7 +36,8 @@ const Action = z.union([
   z.object({ type: z.literal("select_intent"), intent: z.enum(INTENTS) }),
   z.object({ type: z.literal("skip") }),
   z.object({ type: z.literal("set_language"), language: z.enum(["fr", "en"]) }),
-  z.object({ type: z.literal("answer"), field: z.enum(CHOICE_FIELDS), value: z.union([z.string().max(80), z.number().int().min(0).max(50_000_000)]) }),
+  z.object({ type: z.literal("answer"), field: z.enum(CHOICE_FIELDS), value: z.union([z.string().max(80), z.number().int().min(0).max(50_000_000),
+    z.object({ text: z.string().min(3).max(200), key: z.string().min(8).max(400), unit: z.string().regex(/^[\p{L}\d -]{1,12}$/u).optional() }).strict()]) }),
 ]);
 const MessageBody = z.object({ clientMessageId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/), text: z.string().max(2000).optional(), action: Action.optional() })
   .refine((b) => (b.text && b.text.trim()) || b.action, "text or action required");
@@ -128,6 +130,26 @@ async function withConvLock<T>(conversationId: string, fn: () => Promise<T>): Pr
   try { return await fn(); } finally { await service().query(`DELETE FROM rate_limits WHERE key = $1`, [key]); }
 }
 
+/** A picked address is confirmed with Adresses Québec before the engine may store it; the client's label is never trusted. */
+async function checkAddress(action: z.infer<typeof Action> | undefined): Promise<TurnInput["addressCheck"]> {
+  if (action?.type !== "answer" || !(ADDRESS_FIELDS as readonly string[]).includes(action.field)) return null;
+  if (typeof action.value !== "object") return "failed";
+  const v = await getAddressProvider()?.verify(action.value.text, action.value.key);
+  if (!v) return "failed";
+  const unit = action.value.unit?.trim();
+  return { field: action.field as "sell_location" | "listing_ref", label: unit ? `${v.label} (app. ${unit})` : v.label };
+}
+
+/** GET /api/chat/:conversationId/address?q= — address suggestions while the visitor types (no personal data stored or logged). */
+export async function handleAddressSuggest(req: Request, conversationId: string, ctx: ReqCtx): Promise<Response> {
+  auth(req, conversationId);
+  if (!(await rateLimit(`addr:${conversationId}`, 120, 600)) || !(await rateLimit(`addrip:${ipHash(ctx.ip)}`, 300, 600))) throw new HttpError(429, "rate_limited");
+  const q = (new URL(req.url).searchParams.get("q") ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
+  if (q.length < 3) return json({ suggestions: [] });
+  const p = getAddressProvider();
+  return json({ suggestions: p ? await p.suggest(q) : [], source: "Adresses Québec" });
+}
+
 /** POST /api/chat/:conversationId/messages */
 export async function handleMessage(req: Request, conversationId: string, ctx: ReqCtx): Promise<Response> {
   const claims = auth(req, conversationId);
@@ -145,13 +167,13 @@ export async function handleMessage(req: Request, conversationId: string, ctx: R
       if (prev?.response_json) return { replay: prev.response_json };
       const red = body.text ? redactSensitive(body.text.trim()) : null;
       if (!prev) await tx.query(`INSERT INTO messages (tenant_id, conversation_id, role, content, client_message_id) VALUES ($1,$2,'visitor',$3,$4)`,
-        [a.tenantId, conversationId, red?.text ?? `[ui:${body.action!.type}${"intent" in body.action! ? ":" + body.action!.intent : ""}${"field" in body.action! ? ":" + body.action!.field + "=" + String(body.action!.value).slice(0, 80) : ""}]`, body.clientMessageId]);
+        [a.tenantId, conversationId, red?.text ?? `[ui:${body.action!.type}${"intent" in body.action! ? ":" + body.action!.intent : ""}${"field" in body.action! ? ":" + body.action!.field + "=" + (typeof body.action!.value === "object" ? body.action!.value.text : String(body.action!.value)).slice(0, 120) : ""}]`, body.clientMessageId]);
       return { conv, red, faqs: await loadFaqs(tx), quota: await quotaState(tx) };
     });
     if ("replay" in pre) return pre.replay as TurnView; // duplicate delivery: same answer, no side effects (R05)
 
     const state: ConvState = { ...initialState(), ...pre.conv.collected_fields_json };
-    const input = { state, text: pre.red?.text ?? null, action: body.action ?? null, broker: a.broker, faqs: pre.faqs, sensitiveRedacted: pre.red?.redacted };
+    const input = { state, text: pre.red?.text ?? null, action: body.action ?? null, broker: a.broker, faqs: pre.faqs, sensitiveRedacted: pre.red?.redacted, addressCheck: await checkAddress(body.action) };
     const out1 = runTurn(input);
     const allowModel = !pre.quota.exhausted || pre.conv.is_test;
     const { proposal, meta } = allowModel ? await modelPass(a, state, out1, pre.red?.text ?? "", pre.faqs) : { proposal: null, meta: { source: "deterministic", fallback: "quota" } };

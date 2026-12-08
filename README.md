@@ -15,7 +15,7 @@ Multi-tenant subscription product: every realtor gets **their own branded assist
 | Postgres schema with row-level security per tenant | `netlify/database/migrations/` (applied by Netlify Database on deploy) |
 | Public chat API, dashboard API, platform API, billing webhook, CRM outbox worker | `src/server/` |
 | CRM adapters: mock (working) and Utilmo (stub until API docs) | `src/crm/` |
-| Embeddable widget: 3 kB loader + iframe app, themed per realtor | `apps/widget/` |
+| Embeddable widget: 3 kB loader + iframe app, themed per realtor; tap-to-answer choices, budget slider, address picker verified against Adresses Québec | `apps/widget/`, `src/server/address.ts` |
 | Realtor dashboard + Utilmo platform console (production admin design) | `apps/dashboard/` |
 | Netlify functions (API every request, worker every minute) | `netlify/` |
 

@@ -5,6 +5,7 @@ export type UiAction =
   | { type: "consent_form"; noticeVersion: string; privacyUrl: string | null; inquiryLabel: string; marketingLabel: string; declineLabel: string; submitLabel: string }
   | { type: "contact_alternative"; email: string | null; phone: string | null }
   | { type: "choices"; field: string; options: { value: string | number; label: string }[] }
+  | { type: "address_picker"; field: "sell_location" | "listing_ref"; placeholder: string; unitLabel: string; source: string; typeHint: string }
   | { type: "budget_slider"; field: "budget"; min: number; max: number; step: number; initial: number; confirmLabel: string; maxLabel: string };
 export interface Turn { reply: string; ui: UiAction[]; language?: "fr" | "en"; lead?: { captured: boolean; syncStatus: string | null }; paused?: boolean }
 export interface Bootstrap {
@@ -30,5 +31,6 @@ export const api = {
     call<Turn>(`/api/chat/${conv}/messages`, { method: "POST", token, body: JSON.stringify(body) }),
   consent: (conv: string, token: string, body: { clientMessageId: string; inquiry: boolean; marketing: boolean }) =>
     call<Turn>(`/api/chat/${conv}/consent`, { method: "POST", token, body: JSON.stringify(body) }),
+  address: (conv: string, token: string, q: string) => call<{ suggestions: { text: string; key: string }[] }>(`/api/chat/${conv}/address?q=${encodeURIComponent(q)}`, { token }),
   status: (conv: string, token: string) => call<{ lead: { captured: boolean; syncStatus: string | null }; alternative: { email: string | null; phone: string | null } | null }>(`/api/chat/${conv}/status`, { token }),
 };

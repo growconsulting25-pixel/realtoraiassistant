@@ -50,7 +50,8 @@ export function valueLabel(k: string, v: string | number, lang: "fr" | "en"): st
 }
 
 export function summarize(intents: string[], project: Record<string, string | number | null>, lang: "fr" | "en"): string {
-  const parts = Object.entries(project).filter(([, v]) => v !== null && v !== undefined).map(([k, v]) => `${FIELD_LABELS[k as keyof typeof FIELD_LABELS]?.[lang] ?? k}${lang === "fr" ? " : " : ": "}${valueLabel(k, v as string | number, lang)}`);
+  const verifiedTag = lang === "fr" ? " (adresse vérifiée — Adresses Québec)" : " (verified address — Adresses Québec)";
+  const parts = Object.entries(project).filter(([k, v]) => v !== null && v !== undefined && !k.endsWith("_verified")).map(([k, v]) => `${FIELD_LABELS[k as keyof typeof FIELD_LABELS]?.[lang] ?? k}${lang === "fr" ? " : " : ": "}${valueLabel(k, v as string | number, lang)}${project[`${k}_verified`] ? verifiedTag : ""}`);
   const head = intents.map((i) => INTENT_LABELS[i as keyof typeof INTENT_LABELS]?.[lang] ?? i).join(" + ");
   return [head, ...parts].join(" · ").slice(0, 1000);
 }
