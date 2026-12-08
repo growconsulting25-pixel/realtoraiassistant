@@ -37,7 +37,8 @@ const Action = z.union([
   z.object({ type: z.literal("skip") }),
   z.object({ type: z.literal("set_language"), language: z.enum(["fr", "en"]) }),
   z.object({ type: z.literal("answer"), field: z.enum(CHOICE_FIELDS), value: z.union([z.string().max(80), z.number().int().min(0).max(50_000_000),
-    z.object({ text: z.string().min(3).max(200), key: z.string().min(8).max(400), unit: z.string().regex(/^[\p{L}\d -]{1,12}$/u).optional() }).strict()]) }),
+    z.object({ text: z.string().min(3).max(200), key: z.string().min(8).max(400), unit: z.string().regex(/^[\p{L}\d -]{1,12}$/u).optional() }).strict(),
+    z.object({ other: z.string().min(2).max(60) }).strict()]) }),
 ]);
 const MessageBody = z.object({ clientMessageId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/), text: z.string().max(2000).optional(), action: Action.optional() })
   .refine((b) => (b.text && b.text.trim()) || b.action, "text or action required");
@@ -138,7 +139,7 @@ async function withConvLock<T>(conversationId: string, fn: () => Promise<T>): Pr
 /** A picked address is confirmed with Adresses Québec before the engine may store it; the client's label is never trusted. */
 async function checkAddress(action: z.infer<typeof Action> | undefined): Promise<TurnInput["addressCheck"]> {
   if (action?.type !== "answer" || !(ADDRESS_FIELDS as readonly string[]).includes(action.field)) return null;
-  if (typeof action.value !== "object") return "failed";
+  if (typeof action.value !== "object" || !("key" in action.value)) return "failed";
   const v = await getAddressProvider()?.verify(action.value.text, action.value.key);
   if (!v) return "failed";
   const unit = action.value.unit?.trim();
@@ -172,7 +173,7 @@ export async function handleMessage(req: Request, conversationId: string, ctx: R
       if (prev?.response_json) return { replay: prev.response_json };
       const red = body.text ? redactSensitive(body.text.trim()) : null;
       if (!prev) await tx.query(`INSERT INTO messages (tenant_id, conversation_id, role, content, client_message_id) VALUES ($1,$2,'visitor',$3,$4)`,
-        [a.tenantId, conversationId, red?.text ?? `[ui:${body.action!.type}${"intent" in body.action! ? ":" + body.action!.intent : ""}${"field" in body.action! ? ":" + body.action!.field + "=" + (typeof body.action!.value === "object" ? body.action!.value.text : String(body.action!.value)).slice(0, 120) : ""}]`, body.clientMessageId]);
+        [a.tenantId, conversationId, red?.text ?? `[ui:${body.action!.type}${"intent" in body.action! ? ":" + body.action!.intent : ""}${"field" in body.action! ? ":" + body.action!.field + "=" + (typeof body.action!.value === "object" ? ("text" in body.action!.value ? body.action!.value.text : body.action!.value.other) : String(body.action!.value)).slice(0, 120) : ""}]`, body.clientMessageId]);
       return { conv, red, faqs: await loadFaqs(tx), quota: await quotaState(tx) };
     });
     if ("replay" in pre) return pre.replay as TurnView; // duplicate delivery: same answer, no side effects (R05)

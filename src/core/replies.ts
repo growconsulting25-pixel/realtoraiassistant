@@ -1,4 +1,5 @@
-import { CHOICE_FIELDS, type BrokerContext, type ChoiceField, type FieldKey, type Intent, type Lang, type Pending, type UiAction } from "./types";
+import { QC_AREAS } from "./parsers";
+import { CHOICE_FIELDS, OTHER_FIELDS, type BrokerContext, type ChoiceField, type FieldKey, type Intent, type Lang, type Pending, type UiAction } from "./types";
 
 type T = Record<Lang, string>;
 const t = (fr: string, en: string): T => ({ fr, en });
@@ -101,7 +102,7 @@ export const BUDGET_RANGE = { min: 100_000, max: 2_000_000, step: 25_000, initia
 export function choiceOptions(field: ChoiceField, intents: Intent[], broker: BrokerContext): { value: string | number; fr: string; en: string }[] {
   const inv = intents.includes("investor") && !intents.includes("buyer");
   switch (field) {
-    case "area": return broker.areas.slice(0, 8).map((a) => opt(a, a, a));
+    case "area": return broker.areas.slice(0, 12).map((a) => opt(a, a, a));
     case "property_type": return inv ? TYPES_INVEST : TYPES_BUY;
     case "bedrooms": return BEDROOMS;
     case "timeline": return TIMELINE;
@@ -116,6 +117,13 @@ export function choiceOptions(field: ChoiceField, intents: Intent[], broker: Bro
   }
 }
 
+/** Cities and neighbourhoods suggested under "Autre secteur…" (built-in Québec list, French spellings, without the broker's own). */
+export function areaSuggestions(broker: BrokerContext): string[] {
+  const own = new Set(broker.areas.map((a) => a.toLowerCase()));
+  const skip = new Set(["montreal", "quebec", "quebec city", "trois-rivieres", "levis"]); // English/unaccented duplicates of listed names
+  return [...new Set(QC_AREAS)].filter((a) => !own.has(a.toLowerCase()) && !skip.has(a.toLowerCase())).sort((a, b) => a.localeCompare(b, "fr"));
+}
+
 export function uiActionsFor(p: Pending, lang: Lang, broker: BrokerContext, opts: { allowSkip: boolean; intents?: Intent[] }): UiAction[] {
   const out: UiAction[] = [];
   if (p === "sell_location" || p === "listing_ref") out.push({ type: "address_picker", field: p,
@@ -126,7 +134,13 @@ export function uiActionsFor(p: Pending, lang: Lang, broker: BrokerContext, opts
     confirmLabel: lang === "fr" ? "Confirmer" : "Confirm", maxLabel: lang === "fr" ? "2 M$ et plus" : "$2M+" });
   else if (p && (CHOICE_FIELDS as readonly string[]).includes(p)) {
     const o = choiceOptions(p as ChoiceField, opts.intents ?? [], broker);
-    if (o.length) out.push({ type: "choices", field: p as ChoiceField, options: o.map((x) => ({ value: x.value, label: x[lang] })) });
+    const other = (OTHER_FIELDS as readonly string[]).includes(p) ? {
+      label: p === "area" ? (lang === "fr" ? "Autre secteur…" : "Other area…") : (lang === "fr" ? "Autre…" : "Other…"),
+      placeholder: p === "area" ? (lang === "fr" ? "Ville ou quartier" : "City or neighbourhood") : (lang === "fr" ? "Précisez" : "Please specify"),
+      submitLabel: "OK",
+      ...(p === "area" ? { suggestions: areaSuggestions(broker) } : {}),
+    } : undefined;
+    if (o.length || other) out.push({ type: "choices", field: p as ChoiceField, options: o.map((x) => ({ value: x.value, label: x[lang] })), ...(other ? { other } : {}) });
   }
   if (p === "intent") out.push({ type: "intent_buttons", options: BUTTON_INTENTS.filter((i) => broker.enabledIntents.includes(i)).map((i) => ({ intent: i, label: INTENT_LABELS[i][lang] })) });
   if (p === "consent") out.push({

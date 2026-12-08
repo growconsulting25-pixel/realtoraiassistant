@@ -11,7 +11,7 @@ import {
 } from "./parsers";
 import { BUDGET_RANGE, choiceOptions, MSG, professionalReferral, questionFor, uiActionsFor } from "./replies";
 import { ELIGIBILITY_RE, looksDiscriminatory, looksLikeInjection } from "./safety";
-import { ADDRESS_FIELDS } from "./types";
+import { ADDRESS_FIELDS, OTHER_FIELDS } from "./types";
 import type { BrokerContext, ChoiceField, ConvState, ConvStateName, FaqArticle, FieldKey, Intent, Pending, Provenance, UiAction, VisitorAction } from "./types";
 
 export interface ValidatedProposal {
@@ -208,6 +208,12 @@ export function runTurn(input: TurnInput): TurnOutput {
       setField(s, flags, chk.field, chk.label, "ui:address:adresses-quebec", "ui_selection", true);
       if (s.fields[chk.field]?.value === chk.label) s.fields[chk.field]!.verified = "adresses-quebec";
     } else parts.push(MSG.addressUnverified[L]);
+  } else if (action?.type === "answer" && typeof action.value === "object" && "other" in action.value) {
+    // "Autre…": free text for fields where it makes sense, with the same safety checks as a typed message.
+    const raw = String(action.value.other).replace(/<[^>]*>/g, "").replace(/[{}`<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+    if ((OTHER_FIELDS as readonly string[]).includes(action.field) && raw.length >= 2 && !looksLikeInjection(raw) && !looksDiscriminatory(raw)) {
+      setField(s, flags, action.field, raw, raw, "user_confirmed", true);
+    } else parts.push(MSG.fallbackHint[L]);
   } else if (action?.type === "answer") {
     const v = validChoice(action.field, action.value, s.intents, input.broker);
     if (v !== null) setField(s, flags, action.field, v, `ui:choice:${v}`, "ui_selection", true);

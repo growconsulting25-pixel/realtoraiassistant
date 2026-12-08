@@ -92,7 +92,7 @@ export type UiAction =
   | { type: "skip_button"; label: string }
   | { type: "consent_form"; noticeVersion: string; privacyUrl: string | null; inquiryLabel: string; marketingLabel: string; declineLabel: string; submitLabel: string }
   | { type: "contact_alternative"; email: string | null; phone: string | null }
-  | { type: "choices"; field: ChoiceField; options: { value: string | number; label: string }[] }
+  | { type: "choices"; field: ChoiceField; options: { value: string | number; label: string }[]; other?: { label: string; placeholder: string; submitLabel: string; suggestions?: string[] } }
   | { type: "address_picker"; field: "sell_location" | "listing_ref"; placeholder: string; unitLabel: string; source: string; typeHint: string }
   | { type: "budget_slider"; field: "budget"; min: number; max: number; step: number; initial: number; confirmLabel: string; maxLabel: string };
 
@@ -100,11 +100,13 @@ export type VisitorAction =
   | { type: "select_intent"; intent: Intent }
   | { type: "skip" }
   | { type: "set_language"; language: Lang }
-  | { type: "answer"; field: ChoiceField; value: string | number | { text: string; key: string; unit?: string } };
+  | { type: "answer"; field: ChoiceField; value: string | number | { text: string; key: string; unit?: string } | { other: string } };
 
 /** Questions that can be answered with a tap (buttons or slider) instead of typing. */
 export const CHOICE_FIELDS = ["area", "property_type", "bedrooms", "budget", "timeline", "visit_timing", "sell_location", "listing_ref",
   "preapproval", "must_sell_first", "first_time", "financing_profile", "invest_goal", "commercial_use", "occupancy", "listed_elsewhere"] as const;
 /** Fields answered with the address picker; the server confirms the address before the engine sees it. */
 export const ADDRESS_FIELDS = ["sell_location", "listing_ref"] as const;
+/** Questions where "Autre…" (free text) makes sense next to the buttons. */
+export const OTHER_FIELDS = ["area", "property_type", "invest_goal", "commercial_use", "visit_timing"] as const;
 export type ChoiceField = (typeof CHOICE_FIELDS)[number];

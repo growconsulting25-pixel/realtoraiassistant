@@ -167,12 +167,39 @@ function Log({ msgs, busy, t, lang, onSend, onConsent, suggest }: { suggest: Sug
 function Action({ u, busy, onSend, onConsent, t, lang, suggest }: { suggest: Suggest; u: UiAction; lang: Lang; busy: boolean; onSend: (b: { action: Record<string, unknown> }, echo: string) => void; onConsent: (i: boolean, m: boolean) => void; t: (typeof T)[Lang] }) {
   if (u.type === "intent_buttons") return <div class="chips">{u.options.map((o) => <button type="button" class="chip" disabled={busy} onClick={() => onSend({ action: { type: "select_intent", intent: o.intent } }, o.label)}>{o.label}</button>)}</div>;
   if (u.type === "skip_button") return <div class="chips"><button type="button" class="chip ghost" disabled={busy} onClick={() => onSend({ action: { type: "skip" } }, u.label)}>{u.label}</button></div>;
-  if (u.type === "choices") return <div class="chips" role="group">{u.options.map((o) => <button type="button" class="chip" disabled={busy} onClick={() => onSend({ action: { type: "answer", field: u.field, value: o.value } }, o.label)}>{o.label}</button>)}</div>;
+  if (u.type === "choices") return <Choices u={u} busy={busy} onSend={onSend} />;
   if (u.type === "address_picker") return <AddressPicker u={u} busy={busy} onSend={onSend} suggest={suggest} lang={lang} />;
   if (u.type === "budget_slider") return <BudgetSlider u={u} busy={busy} onSend={onSend} lang={lang} />;
   if (u.type === "contact_alternative") return <ContactCard email={u.email} phone={u.phone} />;
   if (u.type === "consent_form") return <ConsentForm u={u} busy={busy} onConsent={onConsent} t={t} />;
   return null;
+}
+
+const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** Buttons, plus "Autre…" with a free-text field (and local suggestions for areas) where it makes sense. */
+function Choices({ u, busy, onSend }: { u: Extract<UiAction, { type: "choices" }>; busy: boolean; onSend: (b: { action: Record<string, unknown> }, echo: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [v, setV] = useState("");
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (open) ref.current?.focus(); }, [open]);
+  const sug = u.other?.suggestions && v.trim().length >= 2 ? u.other.suggestions.filter((s) => fold(s).includes(fold(v.trim()))).slice(0, 6) : [];
+  const submit = (text: string) => { const t = text.trim(); if (t.length >= 2 && !busy) onSend({ action: { type: "answer", field: u.field, value: { other: t.slice(0, 60) } } }, t); };
+  return (
+    <div class="chips-wrap">
+      <div class="chips" role="group">
+        {u.options.map((o) => <button type="button" class="chip" disabled={busy} onClick={() => onSend({ action: { type: "answer", field: u.field, value: o.value } }, o.label)}>{o.label}</button>)}
+        {u.other && !open && <button type="button" class="chip ghost" disabled={busy} onClick={() => setOpen(true)}>{u.other.label}</button>}
+      </div>
+      {u.other && open && (
+        <form class="other" onSubmit={(e) => { e.preventDefault(); submit(v); }}>
+          <input ref={ref} type="text" maxLength={60} placeholder={u.other.placeholder} aria-label={u.other.placeholder} value={v} onInput={(e) => setV((e.target as HTMLInputElement).value)} />
+          <button type="submit" class="primary" disabled={busy || v.trim().length < 2}>{u.other.submitLabel}</button>
+          {sug.length > 0 && <div class="chips other-sug">{sug.map((s) => <button type="button" class="chip" disabled={busy} onClick={() => submit(s)}>{s}</button>)}</div>}
+        </form>
+      )}
+    </div>
+  );
 }
 
 /** Address autocomplete backed by Adresses Québec (via our server). ARIA combobox pattern; keyboard: ↑ ↓ Enter Esc. */

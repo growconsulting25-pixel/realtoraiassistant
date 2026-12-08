@@ -4,7 +4,7 @@ export type UiAction =
   | { type: "skip_button"; label: string }
   | { type: "consent_form"; noticeVersion: string; privacyUrl: string | null; inquiryLabel: string; marketingLabel: string; declineLabel: string; submitLabel: string }
   | { type: "contact_alternative"; email: string | null; phone: string | null }
-  | { type: "choices"; field: string; options: { value: string | number; label: string }[] }
+  | { type: "choices"; field: string; options: { value: string | number; label: string }[]; other?: { label: string; placeholder: string; submitLabel: string; suggestions?: string[] } }
   | { type: "address_picker"; field: "sell_location" | "listing_ref"; placeholder: string; unitLabel: string; source: string; typeHint: string }
   | { type: "budget_slider"; field: "budget"; min: number; max: number; step: number; initial: number; confirmLabel: string; maxLabel: string };
 export interface Turn { reply: string; ui: UiAction[]; language?: "fr" | "en"; lead?: { captured: boolean; syncStatus: string | null }; paused?: boolean }
