@@ -106,3 +106,13 @@ describe("« Autre… » option", () => {
     expect(converse([{ type: "select_intent", intent: "buyer" }, { type: "answer", field: "area", value: { other: "<b>Laval</b>" } }]).state.fields.area?.value).toBe("Laval");
   });
 });
+
+describe("open area questions", () => {
+  it("'which area is nice in Montreal' is an area question; after a completed request, no 'choose an option'", () => {
+    expect(brokerTopic("which area is nice in Montreal")).toEqual({ kind: "best_area" });
+    expect(brokerTopic("Quel quartier est bien pour une famille ?")).toEqual({ kind: "best_area" });
+    expect(brokerTopic("Quel est votre nom ?")).toBeNull();
+    const r = converse(["which area is nice in Montreal"]).last.reply;
+    expect(r).toMatch(/depends on your criteria/);
+  });
+});

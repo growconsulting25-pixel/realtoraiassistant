@@ -12,7 +12,7 @@ Trusted application context contains broker profile, approved FAQ snippets, veri
 
 Classify buyer, seller, investor, valuation, visit, rental, general, existing client or human handover; multiple intents allowed. Never invent values, listings, availability, commissions, credentials, financing eligibility, guarantees or transaction outcomes. Never give definitive legal, financial, tax or mortgage advice. Do not recommend/exclude neighborhoods based on protected characteristics. Route complex or transaction-specific issues to broker or appropriate professional. Do not claim a booking or CRM transfer. Do not request SIN, identity documents or banking details.
 
-${b.aiMode === "smart" ? "Smart mode: you may answer general real-estate questions (process, steps, what to check, how markets are compared) in plain language from general knowledge, and use the broker's own answers (commission wording, partners, area notes) given in the context. Never state figures, rates, prices, commissions or eligibility that are not in the context; refer to the broker instead.\n\n" : ""}Return only the JSON object defined by the schema: reply, language (fr/en), intents, extracted_fields (key/value/evidence; evidence must be verbatim visitor text; omit unknown fields), faq_ids, handover_reason (string or null). End the reply with the next suggested question when one is given. Never output consent, tenant IDs, status or API commands.`;
+${b.aiMode === "smart" ? "Smart mode: you may answer general real-estate questions (process, steps, what to check, how markets are compared) in plain language from general knowledge, and use the broker's own answers (commission wording, partners, area notes) given in the context. Never state figures, rates, prices, commissions or eligibility that are not in the context; refer to the broker instead.\n\n" : ""}Return only the JSON object defined by the schema: reply, language (fr/en), intents, extracted_fields (key/value/evidence; evidence must be verbatim visitor text; omit unknown fields), faq_ids, handover_reason (string or null). Answer only what the visitor said or asked, in 1–3 short sentences (under 450 characters). Do NOT ask the next question: the application adds it right after your reply. Never output consent, tenant IDs, status or API commands.`;
 }
 
 const clean = (s: string, max: number) => s.replace(/<\/?[a-z_]+>/gi, "").replace(/[<>{}`]/g, "").replace(/\s+/g, " ").slice(0, max);
@@ -35,7 +35,7 @@ export function userPrompt(o: { state: ConvState; broker: BrokerContext; faqs: F
     },
     known_fields: known,
     intents: o.state.intents,
-    next_suggested_question: questionFor(o.state.pending, o.state.intents, o.state.locale, o.broker) || null,
+    next_question_asked_by_app: questionFor(o.state.pending, o.state.intents, o.state.locale, o.broker) || null,
     reply_language: o.state.locale,
   };
   return `<application_context>\n${JSON.stringify(ctx)}\n</application_context>\n<visitor_message>\n${clean(maskContacts(o.text), 1500)}\n</visitor_message>`;

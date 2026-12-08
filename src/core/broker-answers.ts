@@ -15,6 +15,8 @@ const CHOOSE = /(eilleu|mieux|better|best|option|choisir|choix|choose|compar|rec
 export function brokerTopic(text: string): BrokerTopic | null {
   const t = text.toLowerCase();
   if (COMPARE.test(t) && CHOOSE.test(t) && !/(commission|hypoth|notaire|inspect)/.test(t)) return { kind: "best_area" };
+  if (/\b(which|what|quel|quelle|quels|quelles)\s+(?:\w+\s+)?(area|areas|neighbou?rhoods?|part|parts|quartiers?|secteurs?|coins?|villes?|r[ée]gions?)\b/i.test(t)
+      && /(nice|good|great|best|safe|recommend|bien|bon|bonne|beau|belle|int[ée]ressant|meilleur|conseill|recommand|pour (?:investir|acheter|une famille|vivre)|to (?:live|buy|invest))/i.test(t)) return { kind: "best_area" };
   if (/(commission|honoraires|frais de courtage|r[ée]mun[ée]ration|combien (?:vous )?(?:charg|prenez|demandez)|your fees?\b|what do you charge|how much do you charge|realtor fees?)/i.test(t)) return { kind: "commission" };
   if (/(courtier|conseill[eè]re?|sp[ée]cialiste|agent) (?:hypoth[ée]caire|en (?:pr[eê]t|financement)|financier)|mortgage (?:broker|advisor|specialist|agent)/i.test(t)) return { kind: "partner", type: "mortgage" };
   if (ASKING.test(t)) {

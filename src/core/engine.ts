@@ -40,7 +40,7 @@ export interface TurnFlags {
   changed: FieldKey[]; ignoredConflicts: FieldKey[]; eligibility: boolean; staleTopic: string | null; handoverNew: boolean;
 }
 
-export interface TurnOutput { state: ConvState; reply: string; ui: UiAction[]; faqIds: string[]; flags: TurnFlags; modelAllowed: boolean }
+export interface TurnOutput { state: ConvState; reply: string; ui: UiAction[]; faqIds: string[]; flags: TurnFlags; modelAllowed: boolean; question?: string }
 
 /** Questions per intent, in order. Core questions first; detail questions (see DETAIL) only in the guided flow. */
 const ASK_LIST: Partial<Record<Intent, FieldKey[]>> = {
@@ -319,9 +319,9 @@ function finish(s: ConvState, prevPending: Pending, parts: string[], faqIds: str
   const name = s.fields.name?.status === "provided" ? String(s.fields.name.value) : undefined;
   let q = questionFor(next, s.intents, s.locale, broker, name);
   if (!next && s.inquiryConsent === true && flags.changed.length) q = MSG.completed[s.locale];
-  if (nothingUnderstood && next === prevPending) parts.push(MSG.fallbackHint[s.locale]);
+  if (nothingUnderstood && next === prevPending) parts.push((next ? MSG.fallbackHint : MSG.noAnswer)[s.locale]);
   const reply = [...parts, q].filter(Boolean).join(" ").trim() || MSG.fallbackHint[s.locale];
-  return { state: s, reply, ui: uiActionsFor(next, s.locale, broker, { allowSkip: true, intents: s.intents }), faqIds, flags, modelAllowed };
+  return { state: s, reply, ui: uiActionsFor(next, s.locale, broker, { allowSkip: true, intents: s.intents }), faqIds, flags, modelAllowed, question: q };
 }
 
 /** Explicit consent from the UI (never inferred from text). The server records it in `consents`. */

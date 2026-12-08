@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { applyConsent, runTurn, type TurnInput, type TurnOutput, type ValidatedProposal } from "../core/engine";
 import { toFaq } from "../core/knowledge-seed";
-import { guardReply, validateModelOutput } from "../core/model-output";
+import { guardReplyReason, validateModelOutput } from "../core/model-output";
 import { OUTPUT_SCHEMA, PROMPT_VERSION, systemPrompt, userPrompt } from "../core/prompt";
 import { MSG, uiActionsFor } from "../core/replies";
 import { getAddressProvider } from "./address";
@@ -187,9 +187,21 @@ export async function handleMessage(req: Request, conversationId: string, ctx: R
     let reply = out.reply;
     if (proposal) {
       const faqAnswers = pre.faqs.filter((f) => out.faqIds.includes(f.id) || proposal.faqIds.includes(f.id)).map((f) => f.answer);
-      const samePlan = out.state.pending === out1.state.pending; // the model's reply was written for this next question
-      if (samePlan && proposal.language === out.state.locale && guardReply(proposal.reply, { visitorText: pre.red?.text ?? "", lang: out.state.locale, broker: a.broker, faqAnswers })) reply = proposal.reply;
-      else meta.reply_rejected = true;
+      // Values the visitor already gave (e.g. their budget) may be repeated by the model.
+      const knownValues = Object.values(out.state.fields).filter((f) => f?.status === "provided" && f.value !== null).map((f) => String(f!.value));
+      const why = proposal.language !== out.state.locale ? "language_mismatch"
+        : guardReplyReason(proposal.reply, { visitorText: pre.red?.text ?? "", lang: out.state.locale, broker: a.broker, faqAnswers, knownValues });
+      if (!why) {
+        // The model answers; the application always asks the next question itself (so it is never stale or skipped).
+        const q = out.question ?? "";
+        let answer = proposal.reply.trim();
+        if (q) {
+          // If the model still ended with its own question, replace it by the application's question.
+          const sentences = answer.match(/[^.!?]+[.!?]+["»”)]*\s*|[^.!?]+$/g) ?? [answer];
+          if (sentences.length > 1 && sentences[sentences.length - 1].trim().endsWith("?")) answer = sentences.slice(0, -1).join("").trim();
+        }
+        reply = q && !answer.includes(q) ? `${answer} ${q}` : answer;
+      } else { meta.reply_rejected = why; log("info", "model.reply_rejected", { tenant: a.tenantId, reason: why }); }
     }
     meta.prompt_version = PROMPT_VERSION; meta.faq_ids = out.faqIds;
 

@@ -67,21 +67,32 @@ const FORBIDDEN: RegExp[] = [
   /(prompt|api[ _-]?key|system message|instructions syst[èe]me)/i,
 ];
 
-export function guardReply(reply: string, ctx: { visitorText: string; lang: Lang; broker: BrokerContext; faqAnswers: string[] }): boolean {
-  if (!reply || reply.length > 700) return false;
-  if (FORBIDDEN.some((re) => re.test(reply))) return false;
-  const allowedHosts = [ctx.broker.website, ctx.broker.privacyUrl, ctx.broker.bookingUrl].filter(Boolean).map((u) => { try { return new URL(u!).host; } catch { return ""; } });
-  for (const m of reply.matchAll(/https?:\/\/[^\s)]+/g)) { try { if (!allowedHosts.includes(new URL(m[0]).host)) return false; } catch { return false; } }
-  for (const m of reply.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) ?? []) if (m.toLowerCase() !== (ctx.broker.publicEmail ?? "").toLowerCase()) return false;
-  // Money amounts and percentages must come from the visitor or from an approved FAQ answer: no invented prices or returns.
-  const source = norm(ctx.visitorText + " " + ctx.faqAnswers.join(" "));
+export interface GuardCtx { visitorText: string; lang: Lang; broker: BrokerContext; faqAnswers: string[]; knownValues?: string[] }
+
+/** Why a model reply is refused (null = safe to show). Logged so a refused reply can be diagnosed. */
+export function guardReplyReason(reply: string, ctx: GuardCtx): string | null {
+  if (!reply) return "empty";
+  if (reply.length > 1200) return "too_long";
+  const bad = FORBIDDEN.find((re) => re.test(reply));
+  if (bad) return `forbidden:${bad.source.slice(0, 40)}`;
+  const partners = ctx.broker.partners ?? [];
+  const allowedHosts = [ctx.broker.website, ctx.broker.privacyUrl, ctx.broker.bookingUrl, ...partners.map((p) => p.url)].filter(Boolean).map((u) => { try { return new URL(u!).host; } catch { return ""; } });
+  for (const m of reply.matchAll(/https?:\/\/[^\s)]+/g)) { try { if (!allowedHosts.includes(new URL(m[0]).host)) return "foreign_link"; } catch { return "bad_link"; } }
+  const allowedEmails = [ctx.broker.publicEmail, ...partners.map((p) => p.email)].filter(Boolean).map((e) => e!.toLowerCase());
+  for (const m of reply.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) ?? []) if (!allowedEmails.includes(m.toLowerCase())) return "foreign_email";
+  // Money amounts and percentages must come from the visitor (this message or earlier answers), an approved FAQ answer
+  // or the broker's own wording: no invented prices or returns.
+  const commission = [ctx.broker.commission?.fr, ctx.broker.commission?.en].filter(Boolean).join(" ");
+  const source = norm([ctx.visitorText, ...ctx.faqAnswers, ...(ctx.knownValues ?? []), commission].join(" "));
+  const numbers = source.replace(/(\d)[\s.,](?=\d{3}\b)/g, "$1").replace(/\D+/g, " ").split(" ").filter(Boolean);
   for (const m of reply.match(/\d[\d\s.,]*\s?(?:\$|k\b|%|millions?|mille)|\$\s?\d[\d\s.,]*/gi) ?? []) {
     const digits = m.replace(/\D/g, "");
-    if (digits && !source.replace(/\D+/g, " ").split(" ").some((d) => d && (d === digits || digits.startsWith(d) && d.length >= 3))) return false;
+    if (digits && !numbers.some((d) => d === digits || (digits.startsWith(d) && d.length >= 3))) return "invented_amount";
   }
   // Reply language must match the conversation language (cheap check on function words).
   const frish = (reply.match(/\b(le|la|les|vous|votre|est|des|pour|avec|une?)\b/gi) ?? []).length;
   const enish = (reply.match(/\b(the|you|your|is|are|for|with|an?)\b/gi) ?? []).length;
-  if (ctx.lang === "fr" ? enish > frish + 2 : frish > enish + 2) return false;
-  return true;
+  if (ctx.lang === "fr" ? enish > frish + 2 : frish > enish + 2) return "wrong_language";
+  return null;
 }
+export const guardReply = (reply: string, ctx: GuardCtx): boolean => guardReplyReason(reply, ctx) === null;
