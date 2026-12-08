@@ -18,6 +18,7 @@ export function Appearance({ role }: { role: Role }) {
   const [welcome, setWelcome] = useState({ fr: "", en: "" });
   const [intents, setIntents] = useState<string[]>([]);
   const [aiMode, setAiMode] = useState<"guided" | "smart">("guided");
+  const [check, setCheck] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null), [err, setErr] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
   useEffect(() => { if (data) { setTheme(data.theme); setWelcome(data.welcome); setIntents(data.enabledIntents); setAiMode(data.aiMode ?? "guided"); } }, [data]);
@@ -73,6 +74,11 @@ export function Appearance({ role }: { role: Role }) {
                 <input type="radio" name="ai_mode" className="mt-1" checked={aiMode === v} onChange={() => setAiMode(v)} disabled={v === "smart" && !data.aiAvailable && aiMode !== "smart"} />
                 <span><span className="block text-sm font-semibold">{label}</span><span className="block text-xs text-slate-500">{desc}</span></span>
               </label>))}
+            {canEdit && <div className="flex flex-wrap items-center gap-2">
+              <button type="button" className="btn-secondary" onClick={async () => { setCheck(L("Test en cours…", "Testing…")); try { const r = await api<{ ok: boolean; error?: string; ms?: number; model: string | null; aiMode: string }>("/dashboard/ai-check", { method: "POST" });
+                setCheck(r.ok ? L(`✓ L’IA répond (${r.model}, ${r.ms} ms). Mode enregistré : ${r.aiMode === "smart" ? "Intelligent" : "Guidé"}.`, `✓ AI responds (${r.model}, ${r.ms} ms). Saved mode: ${r.aiMode}.`) : L(`✗ L’IA ne répond pas : ${r.error}`, `✗ AI not responding: ${r.error}`)); } catch (e) { setCheck((e as Error).message); } }}>{L("Tester l’IA", "Test AI")}</button>
+              {check && <span className="text-xs">{check}</span>}
+            </div>}
             {!data.aiAvailable && <p className="text-xs text-amber-700">{L("Le mode intelligent n’est pas encore activé sur la plateforme.", "Smart mode is not enabled on the platform yet.")}</p>}
           </div>
           <div className="card space-y-4 p-5">

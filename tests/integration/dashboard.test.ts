@@ -230,3 +230,21 @@ describe("broker answers & AI mode settings", () => {
     expect((await viewer.call("PATCH", "/dashboard/assistant", { ai_mode: "guided" })).status).toBe(403);
   });
 });
+
+describe("AI check button", () => {
+  it("reports 'not configured' without a model, and ok with one; never returns a credential", async () => {
+    const { setModelOverride } = await import("../../src/providers");
+    const t = await tenant({ aiMode: "smart" });
+    const owner = await user(t.tenantId, "owner");
+    const none = await (await owner.call("POST", "/dashboard/ai-check")).json();
+    expect(none).toMatchObject({ ok: false, aiMode: "smart" });
+    setModelOverride({ name: "fake", complete: async () => ({ raw: "{\"ok\":\"ok\"}", tokensIn: 3, tokensOut: 2, model: "fake-1" }) });
+    try {
+      const ok = await (await owner.call("POST", "/dashboard/ai-check")).json();
+      expect(ok).toMatchObject({ ok: true });
+      expect(JSON.stringify(ok)).not.toMatch(/sk-|secret|key=/i);
+    } finally { setModelOverride(null); }
+    const viewer = await user(t.tenantId, "viewer");
+    expect((await viewer.call("POST", "/dashboard/ai-check")).status).toBe(403);
+  });
+});

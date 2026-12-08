@@ -72,3 +72,14 @@ describe("broker-authored answers (no AI)", () => {
     expect(converse(["Condo à Laval, 450 000 $, dans 3 mois"]).state.pending).toBe("name");
   });
 });
+
+describe("comparison questions", () => {
+  it("recognizes 'entre X et Y, quelle est la meilleure option', even with typos, and answers before asking the next question", () => {
+    expect(brokerTopic("je me demande entre Terrebonne et Masocuche quelle ets la eilleur iotpion pour acheter une maison")).toEqual({ kind: "best_area" });
+    expect(brokerTopic("Laval ou Blainville, lequel est mieux pour un condo ?")).toEqual({ kind: "best_area" });
+    expect(brokerTopic("Je veux un condo ou une maison")).toBeNull();
+    const r = converse(["Je me demande entre Laval et Blainville quelle est la meilleure option pour acheter une maison"], { broker: configured }).last.reply;
+    expect(r).toMatch(/dépend surtout de vos critères/);
+    expect(r).toMatch(/Laval :.*Blainville :/);
+  });
+});

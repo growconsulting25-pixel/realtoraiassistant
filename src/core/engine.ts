@@ -276,7 +276,7 @@ export function runTurn(input: TurnInput): TurnOutput {
   if (text) {
     const fromModel = (input.proposal?.faqIds ?? []).map((id) => input.faqs.find((a) => a.id === id && a.locale === L && a.usable)).find(Boolean);
     const bt = fromModel ? null : brokerTopic(text);
-    if (bt) parts.push(brokerAnswer(bt, input.broker, L, [s.fields.area?.value, s.fields.sell_location?.value].filter((v): v is string => typeof v === "string")));
+    if (bt) parts.push(brokerAnswer(bt, input.broker, L, [...input.broker.areas.filter((a) => text.toLowerCase().includes(a.toLowerCase())), s.fields.area?.value, s.fields.sell_location?.value].filter((v): v is string => typeof v === "string")));
     const m = fromModel ? { article: fromModel, staleTopic: null } : bt ? { article: null, staleTopic: null } : matchFaq(text, input.faqs, L);
     flags.eligibility = ELIGIBILITY_RE.test(text);
     if (flags.eligibility) parts.push(MSG.eligibility[L]);

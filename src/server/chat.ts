@@ -108,15 +108,20 @@ async function leadView(tx: Queryable, conversationId: string) {
 /** Optional model pass. Any failure returns null: the deterministic reply stands (C12). */
 async function modelPass(a: AssistantCtx, state: ConvState, out1: TurnOutput, text: string, faqs: FaqArticle[]) {
   const model = getModel();
-  if (!model || a.broker.aiMode !== "smart" || !out1.modelAllowed || !text) return { proposal: null as ValidatedProposal | null, meta: { source: "deterministic" } as Record<string, unknown> };
+  const skip = !model ? "not_configured" : a.broker.aiMode !== "smart" ? "guided_mode" : !out1.modelAllowed ? "safety_rule" : !text ? "button_answer" : null;
+  if (skip || !model) {
+    if (skip && skip !== "button_answer") log("info", "model.skipped", { tenant: a.tenantId, reason: skip });
+    return { proposal: null as ValidatedProposal | null, meta: { source: "deterministic", skipped: skip ?? "not_configured" } as Record<string, unknown> };
+  }
   const lim = modelLimits();
   try {
     const r = await model.complete({ system: systemPrompt(a.broker), user: userPrompt({ state: out1.state, broker: a.broker, faqs, text }), schema: OUTPUT_SCHEMA as never, maxOutputTokens: lim.maxOutputTokens, timeoutMs: lim.timeoutMs });
     const v = validateModelOutput(r.raw, { visitorText: text, allowedFaqIds: faqs.filter((f) => f.usable).map((f) => f.id), broker: a.broker });
+    log("info", "model.used", { tenant: a.tenantId, valid: !!v.proposal, tokens_in: r.tokensIn, tokens_out: r.tokensOut });
     return { proposal: v.proposal, meta: { source: "model", provider: model.name, model: r.model, tokens_in: r.tokensIn, tokens_out: r.tokensOut, rejected: v.rejected, valid: !!v.proposal } };
   } catch (e) {
     const cat = e instanceof ModelError ? e.category : "unknown";
-    log("warn", "model.fallback", { tenant: a.tenantId, category: cat });
+    log("warn", "model.fallback", { tenant: a.tenantId, category: cat, detail: (e as Error).message.slice(0, 160) });
     return { proposal: null, meta: { source: "deterministic", fallback: cat } };
   }
 }

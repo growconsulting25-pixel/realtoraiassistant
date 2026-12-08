@@ -15,7 +15,11 @@ export class AnthropicProvider implements ModelProvider {
         tool_choice: { type: "tool", name: "respond" },
       }),
     }, req.timeoutMs);
-    if (!res.ok) throw new ModelError("http", `status ${res.status}`);
+    if (!res.ok) {
+      let kind = "";
+      try { kind = String(((await res.json()) as { error?: { type?: string; message?: string } }).error?.message ?? "").slice(0, 120); } catch { /* not JSON */ }
+      throw new ModelError("http", `status ${res.status}${kind ? `: ${kind}` : ""}`);
+    }
     const j = await res.json() as { content?: { type: string; input?: unknown }[]; usage?: { input_tokens?: number; output_tokens?: number }; model?: string };
     const tool = j.content?.find((c) => c.type === "tool_use");
     if (!tool) throw new ModelError("malformed", "no tool output");

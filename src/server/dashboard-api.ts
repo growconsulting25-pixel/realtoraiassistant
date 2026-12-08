@@ -14,7 +14,8 @@ import { isUuid, many, one, withTenant, type Queryable } from "./db";
 import { HttpError, json, readJson } from "./http";
 import { processOutbox, requeue } from "./outbox";
 import { quotaState } from "./usage";
-import { aiAvailable } from "../providers";
+import { aiAvailable, aiCheck } from "../providers";
+import { rateLimit } from "./ratelimit";
 
 type Handler = (req: Request, acc: TenantAccess, tx: Queryable, params: string[]) => Promise<Response | unknown>;
 interface Route { method: string; path: RegExp; role: Role; run: Handler; tx?: boolean }
@@ -332,6 +333,11 @@ async function onboarding(_r: Request, _a: TenantAccess, tx: Queryable) {
   ];
   return { steps, complete: steps.every((s) => s.done) };
 }
+async function aiCheckRoute(_r: Request, a: TenantAccess) {
+  if (!(await rateLimit(`aicheck:${a.tenantId}`, 5, 300))) throw new HttpError(429, "rate_limited");
+  const ctx = await loadAssistantForTenant(a.tenantId);
+  return { ...(await aiCheck()), aiMode: ctx?.broker.aiMode ?? "guided" };
+}
 async function auditLog(_r: Request, _a: TenantAccess, tx: Queryable) {
   return { items: await many(tx, `SELECT action, resource_type, resource_id, actor_id, redacted_metadata, created_at FROM audit_logs ORDER BY created_at DESC LIMIT 200`) };
 }
@@ -364,6 +370,7 @@ const ROUTES: Route[] = [
   { method: "PATCH", path: /^\/account$/, role: "owner", run: patchAccount },
   { method: "GET", path: /^\/onboarding$/, role: "viewer", run: onboarding },
   { method: "GET", path: /^\/audit$/, role: "admin", run: auditLog },
+  { method: "POST", path: /^\/ai-check$/, role: "admin", run: aiCheckRoute, tx: false },
 ];
 
 export async function handleDashboard(req: Request, subpath: string, ctx: { waitUntil?: (p: Promise<unknown>) => void } = {}): Promise<Response> {

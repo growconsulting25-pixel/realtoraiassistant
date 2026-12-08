@@ -8,8 +8,13 @@ export type BrokerTopic = { kind: "commission" } | { kind: "partner"; type: Part
 
 const ASKING = /(recommand|conseill|sugg[eé]r|conna[iî]\w*|un bon|une bonne|qui (?:est|pour)|avez-vous|vous avez|do you (?:know|have|recommend)|recommend|suggest|any good|who (?:do|should|can))/i;
 
+/** Two places compared ("entre X et Y", "X ou Y", "X vs Y") with a choosing word, even with typos ("eilleur", "iotpion"). */
+const COMPARE = /(entre\s+[\p{L}' -]{3,40}\s+(?:et|ou)\s+[\p{L}' -]{3,40}|[\p{L}-]{3,}\s+(?:ou|vs\.?|versus|or)\s+[\p{L}-]{3,})/iu;
+const CHOOSE = /(eilleu|mieux|better|best|option|choisir|choix|choose|compar|recommand|conseill|pr[ée]f[ée]r|lequel|laquelle|which|plus int[ée]ressant|vaut|worth)/i;
+
 export function brokerTopic(text: string): BrokerTopic | null {
   const t = text.toLowerCase();
+  if (COMPARE.test(t) && CHOOSE.test(t) && !/(commission|hypoth|notaire|inspect)/.test(t)) return { kind: "best_area" };
   if (/(commission|honoraires|frais de courtage|r[ée]mun[ée]ration|combien (?:vous )?(?:charg|prenez|demandez)|your fees?\b|what do you charge|how much do you charge|realtor fees?)/i.test(t)) return { kind: "commission" };
   if (/(courtier|conseill[eè]re?|sp[ée]cialiste|agent) (?:hypoth[ée]caire|en (?:pr[eê]t|financement)|financier)|mortgage (?:broker|advisor|specialist|agent)/i.test(t)) return { kind: "partner", type: "mortgage" };
   if (ASKING.test(t)) {

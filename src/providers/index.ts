@@ -28,6 +28,21 @@ export function getModel(): ModelProvider | null {
 /** Whether the "smart AI" mode can work on this deployment (a model is configured or injected by the Netlify AI Gateway). */
 export const aiAvailable = () => getModel() !== null;
 
+/** Small live check of the AI setup; reports configuration and the provider's answer, never a credential. */
+export async function aiCheck(): Promise<{ provider: string; model: string | null; gateway: boolean; keyPresent: boolean; ok: boolean; error?: string; ms?: number }> {
+  const provider = env("AI_PROVIDER") ?? "none", model = env("AI_MODEL") ?? null;
+  const gateway = !!env("ANTHROPIC_BASE_URL") || !!env("NETLIFY_AI_GATEWAY_URL");
+  const keyPresent = !!(env("AI_API_KEY") ?? env("ANTHROPIC_API_KEY"));
+  const m = getModel();
+  if (!m) return { provider, model, gateway, keyPresent, ok: false, error: provider === "none" ? "AI_PROVIDER=none" : !model ? "AI_MODEL missing" : "no credentials (AI gateway not injected?)" };
+  const t0 = Date.now();
+  try {
+    await m.complete({ system: "Reply with the JSON tool only.", user: "Say ok.", maxOutputTokens: 30, timeoutMs: 15_000,
+      schema: { type: "object", properties: { ok: { type: "string" } }, required: ["ok"] } as never });
+    return { provider, model, gateway, keyPresent, ok: true, ms: Date.now() - t0 };
+  } catch (e) { return { provider, model, gateway, keyPresent, ok: false, error: (e as Error).message.slice(0, 200), ms: Date.now() - t0 }; }
+}
+
 export const modelLimits = () => ({ timeoutMs: Math.min(Number(env("AI_TIMEOUT_MS") ?? 8000), 20_000), maxOutputTokens: Math.min(Number(env("AI_MAX_OUTPUT_TOKENS") ?? 400), 800) });
 
 /** Integer micro-CAD from configured per-million-token prices (no hardcoded pricing). */
