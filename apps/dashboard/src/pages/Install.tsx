@@ -5,7 +5,7 @@ import { L } from "../i18n";
 import { Empty, ErrorBox, Field, fmtDate, Loading, PageHeader, Toast, useAsync } from "../ui";
 import type { Role } from "../main";
 
-export function Install({ role }: { role: Role }) {
+export function Install({ role, staff }: { role: Role; staff?: boolean }) {
   const a = useAsync(() => api<{ publicId: string; status: string }>("/dashboard/assistant"), []);
   const d = useAsync(() => api<{ items: { id: string; hostname: string; verified_at: string | null; txt_name: string; txt_value: string }[] }>("/dashboard/domains"), []);
   const ob = useAsync(() => api<{ steps: { id: string; done: boolean }[] }>("/dashboard/onboarding"), []);
@@ -37,12 +37,19 @@ export function Install({ role }: { role: Role }) {
               <li key={x.id} className="space-y-2 py-3 text-sm">
                 <div className="flex items-center justify-between gap-2"><span className="font-semibold">{x.hostname}</span>
                   {x.verified_at ? <span className="badge bg-emerald-100 text-emerald-800"><CheckCircle2 size={12} className="mr-1" />{L("Vérifié", "Verified")} {fmtDate(x.verified_at)}</span> : <span className="badge bg-amber-100 text-amber-800">{L("Non vérifié", "Not verified")}</span>}</div>
-                {!x.verified_at && <div className="rounded-lg bg-slate-50 p-3 text-xs">
-                  <p className="mb-2">{L("Ajoutez cet enregistrement DNS TXT chez votre registraire, puis cliquez sur Vérifier :", "Add this DNS TXT record at your registrar, then click Verify:")}</p>
-                  <div className="grid grid-cols-[60px_1fr] gap-1 font-mono"><span>{L("Nom", "Name")}</span><span className="break-all">{x.txt_name}</span><span>{L("Valeur", "Value")}</span><span className="break-all">{x.txt_value}</span></div>
+                {!x.verified_at && <div className="rounded-lg bg-emerald-50 p-3 text-xs text-emerald-900">
+                  <b>{L("Le plus simple :", "Easiest:")}</b> {L("collez le code (étape 1) sur votre site, publiez, puis cliquez « Vérifier l’installation ».", "paste the code (step 1) on your site, publish, then click “Check installation”.")}
                 </div>}
+                {!x.verified_at && <details className="rounded-lg bg-slate-50 p-3 text-xs"><summary className="cursor-pointer font-semibold">{L("Autre méthode : enregistrement DNS (pour les techniciens)", "Other method: DNS record (for technical users)")}</summary>
+                  <p className="my-2">{L("Ajoutez cet enregistrement DNS TXT chez votre registraire, puis cliquez sur Vérifier (DNS) :", "Add this DNS TXT record at your registrar, then click Verify (DNS):")}</p>
+                  <div className="grid grid-cols-[60px_1fr] gap-1 font-mono"><span>{L("Nom", "Name")}</span><span className="break-all">{x.txt_name}</span><span>{L("Valeur", "Value")}</span><span className="break-all">{x.txt_value}</span></div>
+                </details>}
                 {canEdit && <div className="flex gap-2">
-                  {!x.verified_at && <button className="btn-secondary" onClick={() => run(async () => { const r = await api<{ verified: boolean }>(`/dashboard/domains/${x.id}/verify`, { method: "POST" }); if (!r.verified) throw new Error(L("Enregistrement introuvable. La propagation DNS peut prendre jusqu’à quelques heures.", "Record not found. DNS propagation can take a few hours.")); }, L("Domaine vérifié.", "Domain verified."))}>{L("Vérifier", "Verify")}</button>}
+                  {!x.verified_at && <button className="btn-primary" onClick={() => run(async () => { const r = await api<{ verified: boolean; reason: string | null }>(`/dashboard/domains/${x.id}/check-install`, { method: "POST" });
+                    if (!r.verified) throw new Error(r.reason === "redirect_to_other_site" ? L("Votre site redirige vers un autre domaine : ajoutez plutôt ce domaine-là.", "Your site redirects to another domain: add that one instead.")
+                      : L("Le code n’a pas été trouvé sur la page d’accueil. Vérifiez qu’il est publié (pas seulement en brouillon), puis réessayez.", "The code was not found on the home page. Make sure it is published, then try again.")); }, L("Domaine vérifié.", "Domain verified."))}>{L("Vérifier l’installation", "Check installation")}</button>}
+                  {!x.verified_at && <button className="btn-secondary" onClick={() => run(async () => { const r = await api<{ verified: boolean }>(`/dashboard/domains/${x.id}/verify`, { method: "POST" }); if (!r.verified) throw new Error(L("Enregistrement introuvable. La propagation DNS peut prendre jusqu’à quelques heures.", "Record not found. DNS propagation can take a few hours.")); }, L("Domaine vérifié.", "Domain verified."))}>{L("Vérifier (DNS)", "Verify (DNS)")}</button>}
+                  {!x.verified_at && staff && <button className="btn-secondary" onClick={() => run(() => api(`/dashboard/domains/${x.id}/approve`, { method: "POST" }), L("Domaine approuvé.", "Domain approved."))}>{L("Approuver (Utilmo)", "Approve (Utilmo)")}</button>}
                   <button className="btn-danger" onClick={() => run(() => api(`/dashboard/domains/${x.id}`, { method: "DELETE" }))}><Trash2 size={14} /></button>
                 </div>}
               </li>))}</ul>)}

@@ -7,6 +7,7 @@ import { HttpError, json, readJson } from "./http";
 import { createTenant } from "./provision";
 import { invalidateAssistants } from "./assistants";
 import { validatePassword } from "./auth";
+import { createLink, ensureInvitedUser } from "./invitations";
 
 export async function handleAdmin(req: Request, sub: string): Promise<Response> {
   const admin = await requireSuperAdmin(req);
@@ -23,11 +24,20 @@ export async function handleAdmin(req: Request, sub: string): Promise<Response> 
 
   if (M === "POST" && sub === "/tenants") {
     const b = z.object({ name: z.string().min(2).max(200), slug: z.string().regex(/^[a-z0-9-]{2,60}$/), locale: z.enum(["fr", "en"]).default("fr"),
-      owner: z.object({ email: z.string().email(), password: z.string(), name: z.string().max(100).optional() }), allowance: z.number().int().min(0).max(1_000_000).optional() }).parse(await readJson(req));
-    const err = validatePassword(b.owner.password); if (err) throw new HttpError(400, "weak_password", err);
-    const r = await createTenant({ name: b.name, slug: b.slug, locale: b.locale, owner: b.owner, allowance: b.allowance });
-    await audit(db, r.tenantId, admin.id, "tenant.created", "tenant", r.tenantId);
-    return json(r);
+      owner: z.object({ email: z.string().email().max(200), password: z.string().max(200).optional(), name: z.string().max(100).optional() }), allowance: z.number().int().min(0).max(1_000_000).optional() }).parse(await readJson(req));
+    if (await one(db, `SELECT 1 FROM tenants WHERE slug = $1`, [b.slug])) throw new HttpError(409, "slug_taken", "This identifier is already used.");
+    if (b.owner.password) {
+      const err = validatePassword(b.owner.password); if (err) throw new HttpError(400, "weak_password", err);
+      const r = await createTenant({ name: b.name, slug: b.slug, locale: b.locale, owner: { ...b.owner, password: b.owner.password }, allowance: b.allowance });
+      await audit(db, r.tenantId, admin.id, "tenant.created", "tenant", r.tenantId);
+      return json(r);
+    }
+    // Recommended: no password typed by staff. The broker chooses it through a single-use invitation link.
+    const r = await createTenant({ name: b.name, slug: b.slug, locale: b.locale, allowance: b.allowance });
+    await ensureInvitedUser(b.owner.email, b.owner.name);
+    const link = await createLink({ purpose: "invite", email: b.owner.email, tenantId: r.tenantId, role: "owner", createdBy: admin.id, origin: new URL(req.url).origin });
+    await audit(db, r.tenantId, admin.id, "tenant.created", "tenant", r.tenantId, { invited: true });
+    return json({ ...r, inviteUrl: link.url, inviteExpiresAt: link.expiresAt });
   }
   if (M === "PATCH" && (m = sub.match(/^\/tenants\/([^/]+)$/)) && isUuid(m[1])) {
     const b = z.object({ status: z.enum(["trial", "active", "past_due", "suspended", "cancelled"]).optional(), allowance: z.number().int().min(0).max(1_000_000).optional(), over_quota_mode: z.enum(["deterministic", "pause"]).optional() }).strict().parse(await readJson(req));
@@ -37,6 +47,25 @@ export async function handleAdmin(req: Request, sub: string): Promise<Response> 
     await audit(db, m[1], admin.id, "tenant.entitlements_updated", "tenant", m[1], b);
     invalidateAssistants();
     return json({ ok: true });
+  }
+
+  // Password reset link for any account (copied and sent by Utilmo staff).
+  if (M === "POST" && sub === "/reset-link") {
+    const b = z.object({ email: z.string().email().max(200) }).parse(await readJson(req));
+    const u = await one<{ id: string }>(db, `SELECT id FROM users WHERE email = lower($1) AND active`, [b.email]);
+    if (!u) throw new HttpError(404, "user_not_found", "No account with this e-mail.");
+    const link = await createLink({ purpose: "reset", email: b.email, createdBy: admin.id, origin: new URL(req.url).origin });
+    await audit(db, null, admin.id, "user.reset_link_created", "user", u.id);
+    return json(link);
+  }
+  // New invitation link for a broker account's owner (e.g. the first one expired).
+  if (M === "POST" && (m = sub.match(/^\/tenants\/([^/]+)\/invite$/)) && isUuid(m[1])) {
+    const b = z.object({ email: z.string().email().max(200), role: z.enum(["owner", "admin", "agent", "viewer"]).default("owner") }).parse(await readJson(req));
+    if (!(await one(db, `SELECT 1 FROM tenants WHERE id = $1`, [m[1]]))) throw new HttpError(404, "not_found");
+    await ensureInvitedUser(b.email);
+    const link = await createLink({ purpose: "invite", email: b.email, tenantId: m[1], role: b.role, createdBy: admin.id, origin: new URL(req.url).origin });
+    await audit(db, m[1], admin.id, "team.invited", "user", null, { role: b.role });
+    return json(link);
   }
 
   // Global knowledge review & publication (U04, U05).

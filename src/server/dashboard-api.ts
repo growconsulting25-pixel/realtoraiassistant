@@ -7,14 +7,16 @@ import { DEFAULT_MAPPING } from "../crm/mapping";
 import { createAdapter } from "./crm-factory";
 import { invalidateAssistants, loadAssistantForTenant } from "./assistants";
 import { audit } from "./audit";
-import { requireTenant, type Role, type TenantAccess } from "./auth";
+import { requireTenant, ROLE_RANK, type Role, type TenantAccess } from "./auth";
 import { encrypt, randomToken } from "./crypto";
-import { isUuid, many, one, withTenant, type Queryable } from "./db";
+import { isUuid, many, one, service, withTenant, type Queryable } from "./db";
 
 import { HttpError, json, readJson } from "./http";
 import { processOutbox, requeue } from "./outbox";
 import { quotaState } from "./usage";
 import { aiAvailable, aiCheck } from "../providers";
+import { createLink, ensureInvitedUser } from "./invitations";
+import { siteHasSnippet } from "./site-check";
 import { rateLimit } from "./ratelimit";
 
 type Handler = (req: Request, acc: TenantAccess, tx: Queryable, params: string[]) => Promise<Response | unknown>;
@@ -333,6 +335,73 @@ async function onboarding(_r: Request, _a: TenantAccess, tx: Queryable) {
   ];
   return { steps, complete: steps.every((s) => s.done) };
 }
+// ---------------------------------------------------------------- team (invitations, roles)
+async function listTeam(_r: Request, a: TenantAccess) {
+  const rows = await withTenant(a.tenantId, (tx) => many<{ user_id: string; role: Role; created_at: string }>(tx, `SELECT user_id, role, created_at FROM memberships ORDER BY created_at`));
+  const users = rows.length ? await many<{ id: string; email: string; name: string | null; last_login_at: string | null; password_set: boolean }>(service(),
+    `SELECT id, email, name, last_login_at, password_set FROM users WHERE id = ANY($1::uuid[])`, [rows.map((r) => r.user_id)]) : [];
+  const pending = await many<{ email: string; role: Role; expires_at: string }>(service(),
+    `SELECT email, role, expires_at FROM invitations WHERE purpose = 'invite' AND tenant_id = $1 AND used_at IS NULL AND expires_at > now() ORDER BY created_at DESC`, [a.tenantId]);
+  return { members: rows.map((r) => ({ ...r, ...users.find((u) => u.id === r.user_id) })), pending };
+}
+async function inviteMember(req: Request, a: TenantAccess) {
+  const b = z.object({ email: z.string().email().max(200), role: z.enum(["owner", "admin", "agent", "viewer"]) }).parse(await readJson(req));
+  if (ROLE_RANK[b.role] > ROLE_RANK[a.role]) throw new HttpError(403, "forbidden", "You cannot invite someone with more rights than you.");
+  await ensureInvitedUser(b.email);
+  const link = await createLink({ purpose: "invite", email: b.email, tenantId: a.tenantId, role: b.role, createdBy: a.userId, origin: new URL(req.url).origin });
+  await withTenant(a.tenantId, (tx) => audit(tx, a.tenantId, a.userId, "team.invited", "user", null, { role: b.role }));
+  return link;
+}
+async function ownersLeft(tx: Queryable, exceptUser: string) {
+  return Number((await one<{ n: string }>(tx, `SELECT count(*) n FROM memberships WHERE role='owner' AND user_id <> $1`, [exceptUser]))?.n ?? 0);
+}
+async function changeRole(req: Request, a: TenantAccess, tx: Queryable, [uid]: string[]) {
+  const { role } = z.object({ role: z.enum(["owner", "admin", "agent", "viewer"]) }).parse(await readJson(req));
+  const cur = isUuid(uid) ? await one<{ role: Role }>(tx, `SELECT role FROM memberships WHERE user_id = $1`, [uid]) : null;
+  if (!cur) throw new HttpError(404, "not_found");
+  if (ROLE_RANK[role] > ROLE_RANK[a.role] || ROLE_RANK[cur.role] > ROLE_RANK[a.role]) throw new HttpError(403, "forbidden");
+  if (cur.role === "owner" && role !== "owner" && (await ownersLeft(tx, uid)) === 0) throw new HttpError(400, "last_owner", "The account must keep at least one owner.");
+  await tx.query(`UPDATE memberships SET role = $2 WHERE user_id = $1`, [uid, role]);
+  await audit(tx, a.tenantId, a.userId, "team.role_changed", "user", uid, { role });
+  return { ok: true };
+}
+async function removeMember(_r: Request, a: TenantAccess, tx: Queryable, [uid]: string[]) {
+  const cur = isUuid(uid) ? await one<{ role: Role }>(tx, `SELECT role FROM memberships WHERE user_id = $1`, [uid]) : null;
+  if (!cur) throw new HttpError(404, "not_found");
+  if (ROLE_RANK[cur.role] > ROLE_RANK[a.role]) throw new HttpError(403, "forbidden");
+  if (cur.role === "owner" && (await ownersLeft(tx, uid)) === 0) throw new HttpError(400, "last_owner", "The account must keep at least one owner.");
+  await tx.query(`DELETE FROM memberships WHERE user_id = $1`, [uid]);
+  await audit(tx, a.tenantId, a.userId, "team.removed", "user", uid);
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------- simpler domain verification (point 3)
+async function checkInstall(_r: Request, a: TenantAccess, _tx: Queryable, [id]: string[]) {
+  // Read → fetch the site (no transaction held during the network call) → write.
+  const pre = await withTenant(a.tenantId, async (tx) => ({
+    d: isUuid(id) ? await one<{ hostname: string }>(tx, `SELECT hostname FROM domains WHERE id = $1`, [id]) : null,
+    asst: await one<{ public_id: string }>(tx, `SELECT public_id FROM assistants`),
+  }));
+  if (!pre.d || !pre.asst) throw new HttpError(404, "not_found");
+  if (!(await rateLimit(`installcheck:${a.tenantId}`, 10, 300))) throw new HttpError(429, "rate_limited");
+  const r = await siteHasSnippet(pre.d.hostname, pre.asst.public_id);
+  await withTenant(a.tenantId, async (tx) => {
+    if (r.found) await tx.query(`UPDATE domains SET verified_at = now() WHERE id = $1`, [id]);
+    await audit(tx, a.tenantId, a.userId, r.found ? "domain.verified_by_install" : "domain.install_check_failed", "domain", pre.d!.hostname, { reason: r.reason ?? null });
+  });
+  invalidateAssistants();
+  return { verified: r.found, reason: r.reason ?? null };
+}
+async function approveDomain(_r: Request, a: TenantAccess, tx: Queryable, [id]: string[]) {
+  if (!a.superAdmin) throw new HttpError(403, "forbidden", "Only Utilmo staff can approve a domain manually.");
+  const d = isUuid(id) ? await one<{ hostname: string }>(tx, `SELECT hostname FROM domains WHERE id = $1`, [id]) : null;
+  if (!d) throw new HttpError(404, "not_found");
+  await tx.query(`UPDATE domains SET verified_at = now() WHERE id = $1`, [id]);
+  await audit(tx, a.tenantId, a.userId, "domain.approved_by_staff", "domain", d.hostname);
+  invalidateAssistants();
+  return { verified: true };
+}
+
 async function aiCheckRoute(_r: Request, a: TenantAccess) {
   if (!(await rateLimit(`aicheck:${a.tenantId}`, 5, 300))) throw new HttpError(429, "rate_limited");
   const ctx = await loadAssistantForTenant(a.tenantId);
@@ -371,6 +440,12 @@ const ROUTES: Route[] = [
   { method: "GET", path: /^\/onboarding$/, role: "viewer", run: onboarding },
   { method: "GET", path: /^\/audit$/, role: "admin", run: auditLog },
   { method: "POST", path: /^\/ai-check$/, role: "admin", run: aiCheckRoute, tx: false },
+  { method: "GET", path: /^\/team$/, role: "admin", run: listTeam, tx: false },
+  { method: "POST", path: /^\/team$/, role: "admin", run: inviteMember, tx: false },
+  { method: "PATCH", path: /^\/team\/([^/]+)$/, role: "admin", run: changeRole },
+  { method: "DELETE", path: /^\/team\/([^/]+)$/, role: "admin", run: removeMember },
+  { method: "POST", path: /^\/domains\/([^/]+)\/check-install$/, role: "admin", run: checkInstall, tx: false },
+  { method: "POST", path: /^\/domains\/([^/]+)\/approve$/, role: "admin", run: approveDomain },
 ];
 
 export async function handleDashboard(req: Request, subpath: string, ctx: { waitUntil?: (p: Promise<unknown>) => void } = {}): Promise<Response> {

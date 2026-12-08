@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api, setTenant } from "../api";
+import { InviteLink } from "./Team";
 import { L } from "../i18n";
 import { Empty, ErrorBox, Field, fmtDate, fmtNum, Loading, Modal, PageHeader, Toast, useAsync } from "../ui";
 
@@ -20,13 +21,15 @@ function Tenants() {
   const { data, error, loading, reload } = useAsync(() => api("/admin/tenants"), []);
   const [create, setCreate] = useState(false);
   const [support, setSupport] = useState<{ id: string; name: string } | null>(null);
+  const [reset, setReset] = useState(false);
+  const [reinvite, setReinvite] = useState<{ id: string; name: string } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const patch = async (id: string, body: Record<string, unknown>) => { try { await api(`/admin/tenants/${id}`, { method: "PATCH", body }); reload(); } catch (e) { setToast((e as Error).message); } };
   if (loading && !data) return <Loading />;
   return (
     <>
       <ErrorBox error={error} />
-      <div className="mb-3 flex justify-end"><button className="btn-primary" onClick={() => setCreate(true)}>{L("Nouveau courtier", "New broker")}</button></div>
+      <div className="mb-3 flex justify-end gap-2"><button className="btn-secondary" onClick={() => setReset(true)}>{L("Réinitialiser un mot de passe", "Reset a password")}</button><button className="btn-primary" onClick={() => setCreate(true)}>{L("Nouveau courtier", "New broker")}</button></div>
       <div className="card overflow-x-auto">
         <table className="min-w-full divide-y divide-slate-100">
           <thead className="bg-slate-50"><tr><th className="th">{L("Courtier", "Broker")}</th><th className="th">{L("Statut", "Status")}</th><th className="th">Assistant</th><th className="th">{L("Conv. / mois", "Conv. / month")}</th><th className="th">Leads</th><th className="th">{L("Erreurs CRM", "CRM errors")}</th><th className="th" /></tr></thead>
@@ -38,25 +41,37 @@ function Tenants() {
               <td className="td tabular-nums">{fmtNum(t.conversations_this_month)} / {fmtNum(t.conversation_allowance)}</td>
               <td className="td tabular-nums">{fmtNum(t.leads)}</td>
               <td className="td tabular-nums">{t.crm_errors ? <span className="font-semibold text-red-700">{t.crm_errors}</span> : 0}</td>
-              <td className="td"><button className="btn-secondary py-1" onClick={() => setSupport({ id: t.id, name: t.name })}>{L("Accès support", "Support access")}</button></td>
+              <td className="td"><div className="flex gap-1"><button className="btn-secondary py-1" onClick={() => setReinvite({ id: t.id, name: t.name })}>{L("Inviter", "Invite")}</button>
+                <button className="btn-secondary py-1" onClick={() => setSupport({ id: t.id, name: t.name })}>{L("Accès support", "Support access")}</button></div></td>
             </tr>))}</tbody>
         </table>
       </div>
       {create && <CreateTenant onClose={() => setCreate(false)} onDone={() => { setCreate(false); reload(); setToast(L("Courtier créé.", "Broker created.")); }} />}
       {support && <SupportAccess t={support} onClose={() => setSupport(null)} />}
+      {reset && <LinkForm title={L("Réinitialiser un mot de passe", "Reset a password")} onClose={() => setReset(false)} reset
+        make={(email) => api<{ url: string }>("/admin/reset-link", { body: { email } })} />}
+      {reinvite && <LinkForm title={`${L("Inviter dans", "Invite to")} ${reinvite.name}`} onClose={() => setReinvite(null)} withRole
+        make={(email, role) => api<{ url: string }>(`/admin/tenants/${reinvite.id}/invite`, { body: { email, role } })} />}
       <Toast msg={toast} onDone={() => setToast(null)} />
     </>
   );
 }
 
 function CreateTenant({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
-  const [f, setF] = useState({ name: "", slug: "", locale: "fr", email: "", password: "", ownerName: "", allowance: 300 });
+  const [f, setF] = useState({ name: "", slug: "", locale: "fr", email: "", ownerName: "", allowance: 300 });
   const [err, setErr] = useState<string | null>(null);
+  const [link, setLink] = useState<string | null>(null);
   const submit = async () => {
     setErr(null);
-    try { await api("/admin/tenants", { body: { name: f.name, slug: f.slug, locale: f.locale, allowance: f.allowance, owner: { email: f.email, password: f.password, name: f.ownerName || undefined } } }); onDone(); }
+    try { const r = await api<{ inviteUrl: string }>("/admin/tenants", { body: { name: f.name, slug: f.slug, locale: f.locale, allowance: f.allowance, owner: { email: f.email, name: f.ownerName || undefined } } }); setLink(r.inviteUrl); }
     catch (e) { setErr((e as Error).message); }
   };
+  if (link) return (
+    <Modal title={L("Courtier créé", "Broker created")} onClose={onDone}>
+      <InviteLink url={link} email={f.email} onCopied={() => {}} />
+      <div className="mt-4 flex justify-end"><button className="btn-primary" onClick={onDone}>{L("Terminé", "Done")}</button></div>
+    </Modal>
+  );
   return (
     <Modal title={L("Nouveau courtier", "New broker")} onClose={onClose}>
       <ErrorBox error={err} />
@@ -65,11 +80,26 @@ function CreateTenant({ onClose, onDone }: { onClose: () => void; onDone: () => 
         <Field label="Slug"><input className="input font-mono" value={f.slug} onChange={(e) => setF({ ...f, slug: e.target.value })} /></Field>
         <Field label={L("Courriel du propriétaire", "Owner e-mail")}><input className="input" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
         <Field label={L("Nom du propriétaire", "Owner name")}><input className="input" value={f.ownerName} onChange={(e) => setF({ ...f, ownerName: e.target.value })} /></Field>
-        <Field label={L("Mot de passe temporaire", "Temporary password")} hint={L("12 caractères min. À transmettre de façon sécuritaire.", "12+ characters. Share securely.")}><input className="input" type="password" autoComplete="new-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></Field>
         <Field label={L("Conversations / mois", "Conversations / month")}><input className="input" type="number" min={0} value={f.allowance} onChange={(e) => setF({ ...f, allowance: +e.target.value })} /></Field>
         <Field label={L("Langue", "Language")}><select className="input" value={f.locale} onChange={(e) => setF({ ...f, locale: e.target.value })}><option value="fr">Français</option><option value="en">English</option></select></Field>
       </div>
       <div className="mt-4 flex justify-end gap-2"><button className="btn-secondary" onClick={onClose}>{L("Annuler", "Cancel")}</button><button className="btn-primary" onClick={submit}>{L("Créer", "Create")}</button></div>
+    </Modal>
+  );
+}
+
+function LinkForm({ title, onClose, make, reset, withRole }: { title: string; onClose: () => void; make: (email: string, role: string) => Promise<{ url: string }>; reset?: boolean; withRole?: boolean }) {
+  const [email, setEmail] = useState(""), [role, setRole] = useState("owner"), [url, setUrl] = useState<string | null>(null), [err, setErr] = useState<string | null>(null);
+  return (
+    <Modal title={title} onClose={onClose}>
+      <ErrorBox error={err} />
+      {url ? <InviteLink url={url} email={email} reset={reset} onCopied={() => {}} /> : (
+        <div className="space-y-3">
+          <Field label={L("Courriel", "E-mail")}><input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+          {withRole && <Field label={L("Rôle", "Role")}><select className="input" value={role} onChange={(e) => setRole(e.target.value)}>
+            <option value="owner">{L("Propriétaire", "Owner")}</option><option value="admin">{L("Administrateur", "Admin")}</option><option value="agent">{L("Adjoint(e)", "Assistant")}</option><option value="viewer">{L("Lecture seule", "Viewer")}</option></select></Field>}
+          <div className="flex justify-end"><button className="btn-primary" disabled={!email.includes("@")} onClick={async () => { setErr(null); try { setUrl((await make(email, role)).url); } catch (e) { setErr((e as Error).message); } }}>{L("Créer le lien", "Create link")}</button></div>
+        </div>)}
     </Modal>
   );
 }

@@ -19,6 +19,7 @@ function readCookie(req: Request, name: string): string | null {
 export function sessionCookie(token: string, maxAgeSec = TTL / 1000) {
   return `${COOKIE}=${encodeURIComponent(token)}; Path=/api; HttpOnly; SameSite=Strict; Max-Age=${maxAgeSec}${isDevMode() ? "" : "; Secure"}`;
 }
+export const signUserSession = (uid: string) => sign({ uid, exp: Date.now() + TTL });
 function sign(s: UserSession) { const b = Buffer.from(JSON.stringify(s)).toString("base64url"); return `${b}.${hmac(secret("AUTH_SECRET"), "user:" + b)}`; }
 
 export async function requireUser(req: Request): Promise<{ id: string; email: string; name: string | null; isSuperAdmin: boolean; uiLanguage: string }> {
@@ -39,6 +40,7 @@ export async function requireUser(req: Request): Promise<{ id: string; email: st
  * Tenant access is resolved from the membership table, never trusted from the request: the tenant id
  * the client sends is only a selector. Platform staff need an unexpired, justified support grant.
  */
+export const ROLE_RANK = RANK;
 export async function requireTenant(req: Request, minRole: Role = "viewer"): Promise<TenantAccess> {
   const u = await requireUser(req);
   const tenantId = req.headers.get("x-tenant-id") ?? new URL(req.url).searchParams.get("tenant");

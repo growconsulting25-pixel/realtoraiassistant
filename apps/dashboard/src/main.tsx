@@ -1,6 +1,6 @@
 import React, { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { BarChart3, BookOpen, Code2, LogOut, Menu, MessagesSquare, Palette, Plug, ScrollText, Settings, Shield, UserRound, IdCard } from "lucide-react";
+import { BarChart3, BookOpen, Code2, LogOut, Menu, MessagesSquare, Palette, Plug, ScrollText, Settings, Shield, UserRound, IdCard, Users } from "lucide-react";
 import "./index.css";
 import { api, getTenant, setTenant } from "./api";
 import { getLang, L, setLang } from "./i18n";
@@ -16,6 +16,8 @@ import { Install } from "./pages/Install";
 import { Account } from "./pages/Account";
 import { Audit } from "./pages/Audit";
 import { Platform } from "./pages/Platform";
+import { AcceptInvite } from "./pages/AcceptInvite";
+import { Team } from "./pages/Team";
 
 export type Role = "owner" | "admin" | "agent" | "viewer";
 export interface Me {
@@ -47,6 +49,7 @@ function App() {
   }).catch(() => setMe(null));
   useEffect(() => { loadMe(); const f = () => setMe(null); window.addEventListener("ra-unauth", f); return () => window.removeEventListener("ra-unauth", f); }, []);
 
+  if (page === "invite" && rest[0]) return <AcceptInvite token={rest[0]} onDone={(tid) => { if (tid) setTenant(tid); location.hash = "#/overview"; location.reload(); }} />;
   if (me === undefined) return <div className="p-10 text-sm text-slate-500">{L("Chargement…", "Loading…")}</div>;
   if (me === null) return <Login onLoggedIn={loadMe} />;
   const all = [...me.tenants, ...me.supportTenants];
@@ -64,12 +67,13 @@ function App() {
     { id: "install", label: L("Installation", "Installation"), icon: Code2, min: "viewer" },
     { id: "integration", label: "Utilmo CRM", icon: Plug, min: "viewer" },
     { id: "account", label: L("Compte et forfait", "Account & plan"), icon: Settings, min: "viewer" },
+    { id: "team", label: L("Équipe", "Team"), icon: Users, min: "admin" },
     { id: "audit", label: L("Journal d'audit", "Audit log"), icon: ScrollText, min: "admin" },
   ] as const;
   const nav = current ? NAV.filter((n) => RANK[role] >= RANK[n.min as Role]) : [];
   const pages: Record<string, React.ReactElement> = {
     overview: <Overview role={role} />, leads: <Leads id={rest[0]} role={role} />, conversations: <Conversations id={rest[0]} role={role} />,
-    knowledge: <Knowledge role={role} />, profile: <BrokerProfile role={role} />, appearance: <Appearance role={role} />, install: <Install role={role} />,
+    knowledge: <Knowledge role={role} />, profile: <BrokerProfile role={role} />, appearance: <Appearance role={role} />, install: <Install role={role} staff={support} />, team: <Team role={role} />,
     integration: <Integration role={role} />, account: <Account role={role} />, audit: <Audit />, platform: <Platform />,
   };
   const logout = async () => { await api("/auth/logout", { method: "POST" }).catch(() => {}); setMe(null); };

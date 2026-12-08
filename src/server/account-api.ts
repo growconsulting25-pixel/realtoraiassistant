@@ -7,6 +7,7 @@ import { login, requireUser, sessionCookie, setupTokenMatches, validatePassword 
 import { rateLimit } from "./ratelimit";
 import { initialPlatformSetup } from "./provision";
 import { setupTokenRequired } from "./auto-secrets";
+import { acceptLink, describeLink } from "./invitations";
 import { env } from "./env";
 import { ipHash } from "./crypto";
 
@@ -27,6 +28,12 @@ export async function handleAuth(req: Request, sub: string, ctx: { ip?: string }
     const u = await one<{ id: string }>(service(), `INSERT INTO users (email, name, password_hash, is_super_admin) VALUES (lower($1),$2,$3,true) RETURNING id`, [b.email, b.name ?? null, await hashPassword(b.password)]);
     await initialPlatformSetup(u!.id, new URL(req.url).origin, { knowledgeAsTestFixture: env("KNOWLEDGE_AS_TEST_FIXTURE") === "true" });
     return json({ ok: true });
+  }
+  let m: RegExpMatchArray | null;
+  if ((m = sub.match(/^\/invite\/([A-Za-z0-9_-]{20,100})$/))) {
+    if (!(await rateLimit(`invite:${ipHash(ctx.ip)}`, 20, 300))) throw new HttpError(429, "rate_limited");
+    if (req.method === "GET") return describeLink(m[1]);
+    if (req.method === "POST") return acceptLink(req, m[1]);
   }
   throw new HttpError(404, "not_found");
 }
