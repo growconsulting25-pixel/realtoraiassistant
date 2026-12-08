@@ -4,6 +4,7 @@
  */
 import { detectIntents, PROJECT_INTENTS } from "./intents";
 import { matchFaq } from "./faq";
+import { brokerAnswer, brokerTopic, listedElsewhereNotice, partnerOffer } from "./broker-answers";
 import {
   CORRECTION_RE, DECLINE_CONTACT_RE, SKIP_RE, detectLanguage, invalidContactAttempt, parseAddress, parseArea, parseBedrooms,
   parseBudget, parseEmail, parseListingRef, parseMustSellFirst, parseName, parsePhone, parsePreapproval, parsePropertyType, parseTimeline,
@@ -41,16 +42,19 @@ export interface TurnFlags {
 
 export interface TurnOutput { state: ConvState; reply: string; ui: UiAction[]; faqIds: string[]; flags: TurnFlags; modelAllowed: boolean }
 
+/** Questions per intent, in order. Core questions first; detail questions (see DETAIL) only in the guided flow. */
 const ASK_LIST: Partial<Record<Intent, FieldKey[]>> = {
   visit: ["listing_ref", "visit_timing"],
-  valuation: ["sell_location"],
-  seller: ["sell_location", "timeline"],
-  buyer: ["area", "property_type", "bedrooms", "budget", "timeline"],
-  investor: ["area", "property_type", "budget", "timeline"],
+  valuation: ["sell_location", "occupancy"],
+  seller: ["sell_location", "timeline", "occupancy", "listed_elsewhere"],
+  buyer: ["area", "property_type", "bedrooms", "budget", "timeline", "preapproval", "financing_profile", "first_time", "must_sell_first"],
+  investor: ["area", "property_type", "commercial_use", "invest_goal", "budget", "timeline", "preapproval", "financing_profile"],
   rental: ["area", "bedrooms"],
 };
 const INTENT_ORDER: Intent[] = ["visit", "valuation", "seller", "buyer", "investor", "rental"];
-const QUESTION_CAP = 5;
+/** Asked only to visitors answering question by question (never to someone who described everything in one message). */
+const DETAIL = new Set<FieldKey>(["bedrooms", "preapproval", "financing_profile", "first_time", "must_sell_first", "invest_goal", "commercial_use", "occupancy", "listed_elsewhere"]);
+const QUESTION_CAP = 9;
 
 const provided = (s: ConvState, k: FieldKey) => s.fields[k]?.status === "provided";
 const done = (s: ConvState, k: FieldKey) => !!s.fields[k];
@@ -80,11 +84,26 @@ export function isPriority(s: ConvState): boolean {
  * visitor who already described the whole project in one message (C01: no extra questions).
  */
 function shouldAsk(s: ConvState, k: FieldKey): boolean {
-  if (k !== "bedrooms") return true;
-  if (s.intents.includes("rental")) return s.askedCount >= 1;
-  const t = s.fields.property_type;
-  const guided = !!t && (t.provenance === "ui_selection" || t.provenance === "user_confirmed"); // answered our question, not volunteered
-  return guided && t!.status === "provided" && ["condo", "house", "chalet", "plex"].includes(String(t!.value));
+  if (!DETAIL.has(k)) return true;
+  const v = (f: FieldKey) => (s.fields[f]?.status === "provided" ? String(s.fields[f]!.value) : null);
+  if (!isGuided(s)) return false;
+  switch (k) {
+    case "bedrooms": {
+      if (s.intents.includes("rental")) return true;
+      const t = s.fields.property_type;
+      const answered = !!t && (t.provenance === "ui_selection" || t.provenance === "user_confirmed"); // answered our question, not volunteered
+      return answered && ["condo", "house", "chalet", "plex"].includes(String(t!.value));
+    }
+    case "commercial_use": return v("property_type") === "commercial";
+    case "invest_goal": return v("property_type") !== "commercial";
+    case "financing_profile": return v("preapproval") !== null && v("preapproval") !== "yes";
+    case "must_sell_first": return v("first_time") === "no";
+    default: return true;
+  }
+}
+/** The visitor is answering our questions one by one (typed or tapped), not volunteering everything at once. */
+function isGuided(s: ConvState): boolean {
+  return Object.entries(s.fields).some(([k, f]) => f && !["name", "email", "phone", "preferred_channel"].includes(k) && (f.provenance === "ui_selection" || f.provenance === "user_confirmed"));
 }
 function nextProjectField(s: ConvState): FieldKey | null {
   for (const i of INTENT_ORDER) if (s.intents.includes(i)) for (const k of ASK_LIST[i] ?? []) if (!done(s, k) && shouldAsk(s, k)) return k;
@@ -256,7 +275,9 @@ export function runTurn(input: TurnInput): TurnOutput {
   // 7. Answer the immediate question first: approved FAQ, safe referral, or a fixed compliance notice.
   if (text) {
     const fromModel = (input.proposal?.faqIds ?? []).map((id) => input.faqs.find((a) => a.id === id && a.locale === L && a.usable)).find(Boolean);
-    const m = fromModel ? { article: fromModel, staleTopic: null } : matchFaq(text, input.faqs, L);
+    const bt = fromModel ? null : brokerTopic(text);
+    if (bt) parts.push(brokerAnswer(bt, input.broker, L, [s.fields.area?.value, s.fields.sell_location?.value].filter((v): v is string => typeof v === "string")));
+    const m = fromModel ? { article: fromModel, staleTopic: null } : bt ? { article: null, staleTopic: null } : matchFaq(text, input.faqs, L);
     flags.eligibility = ELIGIBILITY_RE.test(text);
     if (flags.eligibility) parts.push(MSG.eligibility[L]);
     if (m.article) { parts.push(m.article.answer); faqIds = [m.article.id]; }
@@ -266,6 +287,9 @@ export function runTurn(input: TurnInput): TurnOutput {
     if (s.intents.includes("valuation") && /(combien|vaut|valeur|worth|value|price|prix)/i.test(text) && !faqTopicIds.has("faq-014")) parts.push(MSG.valuation[L]);
     if (/(disponible|toujours (?:à|a) vendre|encore (?:à|a) vendre|available|still for sale|r[ée]server|book(?:ed|ing)?\b)/i.test(text) && !faqTopicIds.has("faq-037")) parts.push(MSG.availability[L]);
   }
+  const pre = s.fields.preapproval;
+  if (flags.changed.includes("preapproval") && pre?.status === "provided" && pre.value !== "yes") { const o = partnerOffer(input.broker, "mortgage", L); if (o) parts.push(o); }
+  if (flags.changed.includes("listed_elsewhere") && s.fields.listed_elsewhere?.value === "yes") parts.push(listedElsewhereNotice(input.broker, L));
   if (flags.handoverNew) parts.unshift(L === "fr" ? "Bien sûr." : "Of course.");
   else if (!parts.length && flags.changed.length && !flags.skipped) parts.push(MSG.ack[L]);
 

@@ -7,7 +7,7 @@ export interface CrmMapping {
   workflow: string;
 }
 export const DEFAULT_MAPPING: CrmMapping = {
-  customFields: { area: "city", sell_location: "address", property_type: "property_type", budget: "budget", timeline: "timeline", preapproval: "preapproval", must_sell_first: "property_to_sell", listing_ref: "listing_reference" },
+  customFields: { area: "city", sell_location: "address", property_type: "property_type", budget: "budget", timeline: "timeline", preapproval: "preapproval", must_sell_first: "property_to_sell", listing_ref: "listing_reference", first_time: "first_time_buyer", invest_goal: "investment_goal", commercial_use: "commercial_use", occupancy: "occupancy" },
   tagPrefix: "utilmo-ai",
   workflow: "utilmo-ai-new-lead",
 };
@@ -38,6 +38,7 @@ const VALUE_LABELS: Record<string, { fr: string; en: string }> = {
   "12m+": { fr: "plus de 12 mois", en: "over 12 months" }, asap: { fr: "dès que possible", en: "as soon as possible" }, exploring: { fr: "en réflexion", en: "just exploring" },
   condo: { fr: "condo", en: "condo" }, plex: { fr: "plex", en: "plex" }, house: { fr: "maison", en: "house" }, chalet: { fr: "chalet", en: "cottage" }, land: { fr: "terrain", en: "land" }, commercial: { fr: "commercial", en: "commercial" },
   weekday: { fr: "en semaine (jour)", en: "weekdays (daytime)" }, evening: { fr: "en soirée", en: "evenings" }, weekend: { fr: "la fin de semaine", en: "weekends" }, flexible: { fr: "flexible", en: "flexible" },
+  duplex: { fr: "duplex", en: "duplex" }, triplex: { fr: "triplex", en: "triplex" }, plex4_6: { fr: "4 à 6 logements", en: "4–6 units" }, plex7: { fr: "7 logements et +", en: "7+ units" }, mixed: { fr: "immeuble mixte", en: "mixed-use" }, particular: { fr: "particulière", en: "more particular" }, simple: { fr: "plutôt simple", en: "fairly simple" }, unsure: { fr: "ne sait pas", en: "not sure" }, income: { fr: "revenus de location", en: "rental income" }, growth: { fr: "plus-value à long terme", en: "long-term growth" }, owner_occupied: { fr: "habiter un logement", en: "live in one unit" }, flip: { fr: "rénover et revendre", en: "renovate and resell" }, office: { fr: "bureaux", en: "office" }, retail: { fr: "commerce de détail", en: "retail" }, industrial: { fr: "industriel", en: "industrial" }, restaurant: { fr: "restaurant", en: "restaurant" }, owner: { fr: "habitée par le propriétaire", en: "owner-occupied" }, tenant: { fr: "louée", en: "rented" }, vacant: { fr: "vacante", en: "vacant" },
   yes: { fr: "oui", en: "yes" }, no: { fr: "non", en: "no" }, in_progress: { fr: "en cours", en: "in progress" },
 };
 /** Human-readable value for the CRM note (codes stay in the structured custom fields). */

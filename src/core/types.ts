@@ -7,6 +7,7 @@ export type Intent = (typeof INTENTS)[number];
 export const FIELD_KEYS = [
   "area", "property_type", "budget", "timeline", "preapproval", "must_sell_first", "bedrooms",
   "sell_location", "sell_property_type", "listing_ref", "visit_timing",
+  "first_time", "financing_profile", "invest_goal", "commercial_use", "occupancy", "listed_elsewhere",
   "name", "email", "phone", "preferred_channel",
 ] as const;
 export type FieldKey = (typeof FIELD_KEYS)[number];
@@ -15,6 +16,7 @@ export type FieldKey = (typeof FIELD_KEYS)[number];
 export const MODEL_FIELD_KEYS: readonly FieldKey[] = [
   "area", "property_type", "budget", "timeline", "preapproval", "must_sell_first", "bedrooms",
   "sell_location", "sell_property_type", "listing_ref", "visit_timing", "name",
+  "first_time", "financing_profile", "invest_goal", "commercial_use", "occupancy", "listed_elsewhere",
 ];
 
 export type Provenance = "ui_selection" | "user_confirmed" | "extracted" | "corrected";
@@ -51,7 +53,16 @@ export function initialState(locale: Lang = "fr"): ConvState {
   return { locale, intents: [], fields: {}, pending: null, state: "new", handoverRequested: false, declinedContact: false, inquiryConsent: null, marketingConsent: null, askedCount: 0 };
 }
 
+export type PartnerType = "mortgage" | "notary" | "inspector" | "appraiser" | "other";
+export interface Partner { type: PartnerType; name: string; company?: string; phone?: string; email?: string; url?: string }
+export interface AreaNote { area: string; fr: string; en: string }
+
 export interface BrokerContext {
+  /** Broker-authored answers: commission wording, trusted partners, objective notes per area. */
+  commission?: { fr: string; en: string };
+  partners?: Partner[];
+  areaNotes?: AreaNote[];
+  aiMode?: "guided" | "smart";
   name: string;
   agency: string;
   areas: string[];
@@ -92,7 +103,8 @@ export type VisitorAction =
   | { type: "answer"; field: ChoiceField; value: string | number | { text: string; key: string; unit?: string } };
 
 /** Questions that can be answered with a tap (buttons or slider) instead of typing. */
-export const CHOICE_FIELDS = ["area", "property_type", "bedrooms", "budget", "timeline", "visit_timing", "sell_location", "listing_ref"] as const;
+export const CHOICE_FIELDS = ["area", "property_type", "bedrooms", "budget", "timeline", "visit_timing", "sell_location", "listing_ref",
+  "preapproval", "must_sell_first", "first_time", "financing_profile", "invest_goal", "commercial_use", "occupancy", "listed_elsewhere"] as const;
 /** Fields answered with the address picker; the server confirms the address before the engine sees it. */
 export const ADDRESS_FIELDS = ["sell_location", "listing_ref"] as const;
 export type ChoiceField = (typeof CHOICE_FIELDS)[number];

@@ -132,7 +132,8 @@ describe("conversation engine — acceptance C01–C16, U05, U08", () => {
   it("tap-to-answer: offered choices are accepted, anything else is ignored; slider budget; free-text visitors get no extra question", () => {
     const { state, outs } = converse([{ type: "select_intent", intent: "buyer" }, { type: "answer", field: "area", value: "Laval" },
       { type: "answer", field: "property_type", value: "castle" }, { type: "answer", field: "property_type", value: "house" },
-      { type: "answer", field: "bedrooms", value: 4 }, { type: "answer", field: "budget", value: 625000 }, { type: "answer", field: "timeline", value: "3-6m" }]);
+      { type: "answer", field: "bedrooms", value: 4 }, { type: "answer", field: "budget", value: 625000 }, { type: "answer", field: "timeline", value: "3-6m" },
+      { type: "answer", field: "preapproval", value: "yes" }, { type: "answer", field: "first_time", value: "yes" }]);
     expect((outs[0].ui.find((u) => u.type === "choices") as any)?.options.map((o: any) => o.value)).toEqual(["Laval", "Blainville"]);
     expect(outs[2].state.fields.property_type).toBeUndefined();
     expect(outs[3].ui[0]).toMatchObject({ type: "choices", field: "bedrooms" });

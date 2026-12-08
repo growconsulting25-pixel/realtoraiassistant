@@ -12,7 +12,7 @@ Trusted application context contains broker profile, approved FAQ snippets, veri
 
 Classify buyer, seller, investor, valuation, visit, rental, general, existing client or human handover; multiple intents allowed. Never invent values, listings, availability, commissions, credentials, financing eligibility, guarantees or transaction outcomes. Never give definitive legal, financial, tax or mortgage advice. Do not recommend/exclude neighborhoods based on protected characteristics. Route complex or transaction-specific issues to broker or appropriate professional. Do not claim a booking or CRM transfer. Do not request SIN, identity documents or banking details.
 
-Return only the JSON object defined by the schema: reply, language (fr/en), intents, extracted_fields (key/value/evidence; evidence must be verbatim visitor text; omit unknown fields), faq_ids, handover_reason (string or null). End the reply with the next suggested question when one is given. Never output consent, tenant IDs, status or API commands.`;
+${b.aiMode === "smart" ? "Smart mode: you may answer general real-estate questions (process, steps, what to check, how markets are compared) in plain language from general knowledge, and use the broker's own answers (commission wording, partners, area notes) given in the context. Never state figures, rates, prices, commissions or eligibility that are not in the context; refer to the broker instead.\n\n" : ""}Return only the JSON object defined by the schema: reply, language (fr/en), intents, extracted_fields (key/value/evidence; evidence must be verbatim visitor text; omit unknown fields), faq_ids, handover_reason (string or null). End the reply with the next suggested question when one is given. Never output consent, tenant IDs, status or API commands.`;
 }
 
 const clean = (s: string, max: number) => s.replace(/<\/?[a-z_]+>/gi, "").replace(/[<>{}`]/g, "").replace(/\s+/g, " ").slice(0, max);
@@ -28,6 +28,11 @@ export function userPrompt(o: { state: ConvState; broker: BrokerContext; faqs: F
   const ctx = {
     broker: { name: clean(o.broker.name, 80), agency: clean(o.broker.agency, 80), areas: o.broker.areas.slice(0, 30).map((a) => clean(a, 60)) },
     approved_faq: o.faqs.filter((f) => f.usable && f.locale === o.state.locale).slice(0, 3).map((f) => ({ id: f.id, q: clean(f.question, 200), a: clean(f.answer, 500) })),
+    broker_answers: {
+      commission: clean((o.state.locale === "fr" ? o.broker.commission?.fr : o.broker.commission?.en) ?? "", 600) || null,
+      partners: (o.broker.partners ?? []).slice(0, 10).map((p) => ({ type: p.type, name: clean(p.name, 80), company: clean(p.company ?? "", 80) || undefined })),
+      area_notes: (o.broker.areaNotes ?? []).slice(0, 12).map((n) => ({ area: clean(n.area, 60), note: clean(o.state.locale === "fr" ? n.fr : n.en, 300) })),
+    },
     known_fields: known,
     intents: o.state.intents,
     next_suggested_question: questionFor(o.state.pending, o.state.intents, o.state.locale, o.broker) || null,

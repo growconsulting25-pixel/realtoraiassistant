@@ -14,6 +14,7 @@ import { isUuid, many, one, withTenant, type Queryable } from "./db";
 import { HttpError, json, readJson } from "./http";
 import { processOutbox, requeue } from "./outbox";
 import { quotaState } from "./usage";
+import { aiAvailable } from "../providers";
 
 type Handler = (req: Request, acc: TenantAccess, tx: Queryable, params: string[]) => Promise<Response | unknown>;
 interface Route { method: string; path: RegExp; role: Role; run: Handler; tx?: boolean }
@@ -137,12 +138,13 @@ const AssistantPatch = z.object({
   welcome_fr: z.string().max(500).optional(), welcome_en: z.string().max(500).optional(),
   enabled_intents: z.array(z.enum(INTENTS)).max(9).optional(),
   status: z.enum(["draft", "active", "paused"]).optional(),
+  ai_mode: z.enum(["guided", "smart"]).optional(),
 }).strict();
 
 async function getAssistant(_r: Request, a: TenantAccess) {
   const ctx = await loadAssistantForTenant(a.tenantId);
   if (!ctx) throw new HttpError(404, "not_found");
-  return { publicId: ctx.publicId, status: ctx.status, theme: ctx.theme, welcome: ctx.welcome, enabledIntents: ctx.broker.enabledIntents, isDemo: ctx.isDemo };
+  return { publicId: ctx.publicId, status: ctx.status, theme: ctx.theme, welcome: ctx.welcome, enabledIntents: ctx.broker.enabledIntents, isDemo: ctx.isDemo, aiMode: ctx.broker.aiMode ?? "guided", aiAvailable: aiAvailable() };
 }
 async function patchAssistant(req: Request, a: TenantAccess, tx: Queryable) {
   const b = AssistantPatch.parse(await readJson(req, 400_000));
@@ -150,21 +152,37 @@ async function patchAssistant(req: Request, a: TenantAccess, tx: Queryable) {
   if (b.welcome_fr !== undefined) await tx.query(`UPDATE assistants SET welcome_fr = $1, updated_at = now()`, [b.welcome_fr]);
   if (b.welcome_en !== undefined) await tx.query(`UPDATE assistants SET welcome_en = $1, updated_at = now()`, [b.welcome_en]);
   if (b.enabled_intents) await tx.query(`UPDATE assistants SET enabled_intents = $1, updated_at = now()`, [b.enabled_intents]);
+  if (b.ai_mode) { await tx.query(`UPDATE assistants SET ai_mode = $1, updated_at = now()`, [b.ai_mode]); await audit(tx, a.tenantId, a.userId, `assistant.ai_mode_${b.ai_mode}`, "assistant", null); }
   if (b.status) { await tx.query(`UPDATE assistants SET status = $1, updated_at = now()`, [b.status]); await audit(tx, a.tenantId, a.userId, `assistant.${b.status}`, "assistant", null); }
   else await audit(tx, a.tenantId, a.userId, "assistant.updated", "assistant", null, { keys: Object.keys(b) });
   invalidateAssistants();
   return { ok: true };
 }
 
+const httpsUrlLoose = z.string().max(300).refine((s) => s === "" || /^https:\/\/[^\s"'<>]+$/.test(s), "https URL required");
 const httpsUrl = z.string().max(300).refine((s) => s === "" || /^https:\/\/[^\s"'<>]+$/.test(s), "https URL required");
+const safeText = (max: number) => z.string().max(max).refine((t) => !looksLikeInjection(t) && !/<\s*\/?\s*[a-z!]/i.test(t), "Text cannot contain instructions to the assistant or HTML.");
+const Partner = z.object({ type: z.enum(["mortgage", "notary", "inspector", "appraiser", "other"]), name: safeText(80).pipe(z.string().min(2)), company: safeText(80).optional(),
+  phone: z.string().max(30).regex(/^[\d\s()+.-]*$/).optional(), email: z.string().email().max(120).or(z.literal("")).optional(), url: httpsUrlLoose.optional() }).strict();
+const AreaNote = z.object({ area: safeText(60).pipe(z.string().min(2)), fr: safeText(300), en: safeText(300) }).strict();
 const ProfilePatch = z.object({ name: z.string().max(120), agency: z.string().max(120), licence_scope: z.string().max(60), bio_fr: z.string().max(2000), bio_en: z.string().max(2000),
-  areas: z.array(z.string().min(1).max(60)).max(50), public_email: z.string().email().max(200).or(z.literal("")), public_phone: z.string().max(30), website: httpsUrl, privacy_url: httpsUrl, booking_url: httpsUrl }).partial().strict();
+  areas: z.array(z.string().min(1).max(60)).max(50), public_email: z.string().email().max(200).or(z.literal("")), public_phone: z.string().max(30), website: httpsUrl, privacy_url: httpsUrl, booking_url: httpsUrl,
+  commission_fr: safeText(600), commission_en: safeText(600), partners: z.array(Partner).max(20), area_notes: z.array(AreaNote).max(30) }).partial().strict();
 
-async function getProfile(_r: Request, _a: TenantAccess, tx: Queryable) { return one(tx, `SELECT name, agency, licence_scope, bio_fr, bio_en, areas, public_email, public_phone, website, privacy_url, booking_url FROM broker_profiles`); }
+async function getProfile(_r: Request, _a: TenantAccess, tx: Queryable) {
+  const p = await one<Record<string, unknown>>(tx, `SELECT name, agency, licence_scope, bio_fr, bio_en, areas, public_email, public_phone, website, privacy_url, booking_url, commission_fr, commission_en, partners_json, area_notes_json FROM broker_profiles`);
+  if (!p) return p;
+  const { partners_json, area_notes_json, ...rest } = p;
+  return { ...rest, partners: partners_json ?? [], area_notes: area_notes_json ?? [] };
+}
 async function patchProfile(req: Request, a: TenantAccess, tx: Queryable) {
   const b = ProfilePatch.parse(await readJson(req));
+  const COL: Record<string, string> = { partners: "partners_json", area_notes: "area_notes_json" };
   const keys = Object.keys(b) as (keyof typeof b)[];
-  if (keys.length) await tx.query(`UPDATE broker_profiles SET ${keys.map((k, i) => `${k} = $${i + 1}`).join(", ")}, updated_at = now()`, keys.map((k) => (b[k] === "" ? null : b[k])));
+  // Only the optional contact/link columns may be cleared to NULL; text columns are NOT NULL and keep "".
+  const NULLABLE = new Set(["public_email", "public_phone", "website", "privacy_url", "booking_url"]);
+  const val = (k: keyof typeof b) => (k === "partners" || k === "area_notes" ? JSON.stringify(b[k]) : NULLABLE.has(k) && b[k] === "" ? null : b[k]);
+  if (keys.length) await tx.query(`UPDATE broker_profiles SET ${keys.map((k, i) => `${COL[k] ?? k} = $${i + 1}`).join(", ")}, updated_at = now()`, keys.map(val));
   await audit(tx, a.tenantId, a.userId, "profile.updated", "broker_profile", null, { keys });
   invalidateAssistants();
   return { ok: true };
@@ -216,7 +234,7 @@ const MAP_KEY = z.string().regex(/^[A-Za-z0-9_.-]{1,64}$/);
 const IntegrationPut = z.object({
   provider: z.enum(["mock", "utilmo"]),
   secret: z.string().min(8).max(500).optional(),               // write-only
-  mapping: z.object({ customFields: z.record(z.enum(["area", "sell_location", "property_type", "budget", "timeline", "preapproval", "must_sell_first", "listing_ref", "bedrooms", "visit_timing"]), MAP_KEY).optional(), tagPrefix: MAP_KEY.optional(), workflow: MAP_KEY.optional() }).optional(),
+  mapping: z.object({ customFields: z.record(z.enum(["area", "sell_location", "property_type", "budget", "timeline", "preapproval", "must_sell_first", "listing_ref", "bedrooms", "visit_timing", "first_time", "financing_profile", "invest_goal", "commercial_use", "occupancy", "listed_elsewhere"]), MAP_KEY).optional(), tagPrefix: MAP_KEY.optional(), workflow: MAP_KEY.optional() }).optional(),
   enabled: z.boolean().optional(),
 }).strict();
 

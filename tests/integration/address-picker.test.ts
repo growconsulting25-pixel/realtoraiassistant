@@ -27,6 +27,8 @@ describe("address picker (Adresses Québec)", () => {
     expect(v.last.pending).toBe("sell_location");
 
     await v.act({ type: "answer", field: "sell_location", value: { ...REAL_ADDRESS, unit: "402" } });
+    expect(v.last.pending).toBe("occupancy");
+    await v.act({ type: "answer", field: "occupancy", value: "owner" });
     expect(v.last.pending).toBe("name");
     await v.say("Marc Gagnon"); await v.say("marc@example.com"); await v.consent(true, false);
     const [lead] = await q(`SELECT project_json, summary FROM leads WHERE conversation_id=$1`, [v.conversationId]);

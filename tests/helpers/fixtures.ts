@@ -18,12 +18,12 @@ export function faqs(opts: { staleRegulated?: boolean } = {}): FaqArticle[] {
 }
 
 /** Drive the engine through several turns. */
-export function converse(turns: (string | VisitorAction)[], opts: { state?: ConvState; faqs?: FaqArticle[] } = {}) {
+export function converse(turns: (string | VisitorAction)[], opts: { state?: ConvState; faqs?: FaqArticle[]; broker?: BrokerContext } = {}) {
   let state = opts.state ?? initialState("fr");
   const outs: TurnOutput[] = [];
   for (const t of turns) {
     const red = typeof t === "string" ? redactSensitive(t) : null;
-    const out = runTurn({ state, text: red?.text ?? null, action: typeof t === "string" ? null : t, broker, faqs: opts.faqs ?? faqs(), sensitiveRedacted: red?.redacted });
+    const out = runTurn({ state, text: red?.text ?? null, action: typeof t === "string" ? null : t, broker: opts.broker ?? broker, faqs: opts.faqs ?? faqs(), sensitiveRedacted: red?.redacted });
     outs.push(out); state = out.state;
   }
   return { state, outs, last: outs[outs.length - 1] };

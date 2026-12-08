@@ -13,13 +13,14 @@ const PRESETS: { name: string; p: string; a: string }[] = [
 
 /** Branding editor with a live preview: the real widget runs in an iframe in preview mode (test conversations only). */
 export function Appearance({ role }: { role: Role }) {
-  const { data, error, loading } = useAsync(() => api<{ publicId: string; status: string; theme: Theme; welcome: { fr: string; en: string }; enabledIntents: string[] }>("/dashboard/assistant"), []);
+  const { data, error, loading } = useAsync(() => api<{ publicId: string; status: string; theme: Theme; welcome: { fr: string; en: string }; enabledIntents: string[]; aiMode: "guided" | "smart"; aiAvailable: boolean }>("/dashboard/assistant"), []);
   const [theme, setTheme] = useState<Theme | null>(null);
   const [welcome, setWelcome] = useState({ fr: "", en: "" });
   const [intents, setIntents] = useState<string[]>([]);
+  const [aiMode, setAiMode] = useState<"guided" | "smart">("guided");
   const [toast, setToast] = useState<string | null>(null), [err, setErr] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
-  useEffect(() => { if (data) { setTheme(data.theme); setWelcome(data.welcome); setIntents(data.enabledIntents); } }, [data]);
+  useEffect(() => { if (data) { setTheme(data.theme); setWelcome(data.welcome); setIntents(data.enabledIntents); setAiMode(data.aiMode ?? "guided"); } }, [data]);
   useEffect(() => { if (theme) frame.current?.contentWindow?.postMessage({ source: "utilmo-ra", type: "theme", theme }, location.origin); }, [theme]);
   if (loading || !theme || !data) return <><ErrorBox error={error} /><Loading /></>;
   const canEdit = role === "admin" || role === "owner";
@@ -27,7 +28,7 @@ export function Appearance({ role }: { role: Role }) {
   const save = async () => {
     setBusy(true); setErr(null);
     try {
-      await api("/dashboard/assistant", { method: "PATCH", body: { theme, welcome_fr: welcome.fr, welcome_en: welcome.en, enabled_intents: intents } });
+      await api("/dashboard/assistant", { method: "PATCH", body: { theme, welcome_fr: welcome.fr, welcome_en: welcome.en, enabled_intents: intents, ai_mode: aiMode } });
       setToast(L("Apparence enregistrée.", "Appearance saved."));
       frame.current?.contentWindow?.postMessage({ source: "utilmo-ra", type: "reset" }, location.origin);
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
@@ -62,6 +63,17 @@ export function Appearance({ role }: { role: Role }) {
               <Field label={L("Arrondi", "Corner radius")}><input type="range" min={0} max={28} value={theme.radius} onChange={(e) => set("radius", +e.target.value)} className="w-full" /></Field>
               <Field label={L("Position", "Position")}><select className="input" value={theme.position} onChange={(e) => set("position", e.target.value as "right" | "left")}><option value="right">{L("Droite", "Right")}</option><option value="left">{L("Gauche", "Left")}</option></select></Field>
             </div>
+          </div>
+          <div className="card space-y-3 p-5">
+            <h2 className="text-sm font-semibold">{L("Intelligence de l’assistant", "Assistant intelligence")}</h2>
+            {([["guided", L("Guidé", "Guided"), L("Questions à boutons et réponses que vous avez approuvées. Aucun coût d’IA.", "Button questions and answers you approved. No AI cost.")],
+               ["smart", L("Intelligent (IA)", "Smart (AI)"), L("L’IA comprend les questions écrites librement et répond de façon naturelle, à partir de votre profil, de vos réponses et des réponses approuvées. Mêmes règles de sécurité : aucun chiffre inventé, pas de conseil juridique ou fiscal. Coût faible, déduit des crédits de la plateforme; repasse en mode guidé si le forfait mensuel est atteint.",
+                 "AI understands free-form questions and answers naturally from your profile, your answers and approved answers. Same safety rules: no invented figures, no legal or tax advice. Low cost, from platform credits; falls back to guided mode when the monthly allowance is reached.")]] as const).map(([v, label, desc]) => (
+              <label key={v} className={`flex cursor-pointer gap-3 rounded-lg border p-3 ${aiMode === v ? "border-brand bg-brand/5" : "border-slate-200"}`}>
+                <input type="radio" name="ai_mode" className="mt-1" checked={aiMode === v} onChange={() => setAiMode(v)} disabled={v === "smart" && !data.aiAvailable && aiMode !== "smart"} />
+                <span><span className="block text-sm font-semibold">{label}</span><span className="block text-xs text-slate-500">{desc}</span></span>
+              </label>))}
+            {!data.aiAvailable && <p className="text-xs text-amber-700">{L("Le mode intelligent n’est pas encore activé sur la plateforme.", "Smart mode is not enabled on the platform yet.")}</p>}
           </div>
           <div className="card space-y-4 p-5">
             <h2 className="text-sm font-semibold">{L("Messages", "Messages")}</h2>

@@ -17,10 +17,19 @@ export function questionFor(p: Pending, intents: Intent[], lang: Lang, broker: B
   const q: Partial<Record<Exclude<Pending, null>, T>> = {
     intent: t("Comment puis-je vous aider avec votre projet ? Vous pouvez choisir une option ci-dessous.", "How can I help with your project? You can pick an option below."),
     area: inv ? t("Dans quel secteur souhaitez-vous investir ?", "Which area would you like to invest in?") : t("Dans quel secteur aimeriez-vous acheter ?", "Which area are you looking to buy in?"),
-    property_type: inv ? t("Quel type d’immeuble vous intéresse (duplex, triplex, multilogement…) ?", "What type of property interests you (duplex, triplex, multi-unit…)?")
+    property_type: inv ? t("Quel type d’immeuble vous intéresse ?", "What type of property interests you?")
       : t("Quel type de propriété recherchez-vous (condo, maison, plex…) ?", "What type of property are you looking for (condo, house, plex…)?"),
     budget: t("Quel est votre budget approximatif ?", "What is your approximate budget?"),
     bedrooms: t("Combien de chambres vous faut-il ?", "How many bedrooms do you need?"),
+    preapproval: t("Avez-vous déjà une préapprobation hypothécaire ?", "Do you already have a mortgage pre-approval?"),
+    financing_profile: t("Votre situation de financement est-elle plutôt simple, ou particulière (travailleur autonome, revenus variables…) ? Cela aide à vous diriger vers la bonne ressource.",
+      "Is your financing situation fairly simple, or more particular (self-employed, variable income…)? It helps point you to the right resource."),
+    first_time: t("S’agit-il de votre premier achat ?", "Is this your first purchase?"),
+    must_sell_first: t("Devez-vous vendre une propriété avant d’acheter ?", "Do you need to sell a property before buying?"),
+    invest_goal: t("Quel est votre objectif principal ?", "What is your main goal?"),
+    commercial_use: t("Quel type d’usage commercial recherchez-vous ?", "What kind of commercial use are you looking for?"),
+    occupancy: t("La propriété est-elle habitée par vous, louée ou vacante ?", "Is the property owner-occupied, rented or vacant?"),
+    listed_elsewhere: t("Est-elle présentement inscrite avec un autre courtier ?", "Is it currently listed with another broker?"),
     timeline: sell ? t("Dans quel délai aimeriez-vous vendre ?", "When would you like to sell?") : t("Dans quel délai aimeriez-vous réaliser votre projet ?", "What is your timeline for this project?"),
     sell_location: t("Quelle est l’adresse ou le secteur de la propriété ?", "What is the address or area of the property?"),
     listing_ref: t("Quelle propriété aimeriez-vous visiter ? Le numéro Centris, le lien ou l’adresse suffit.", "Which property would you like to visit? The Centris number, link or address is enough."),
@@ -76,7 +85,14 @@ const opt = (value: string | number, fr: string, en: string) => ({ value, fr, en
 const TIMELINE = [opt("asap", "Dès que possible", "As soon as possible"), opt("0-3m", "Moins de 3 mois", "Under 3 months"), opt("3-6m", "3 à 6 mois", "3–6 months"),
   opt("6-12m", "6 à 12 mois", "6–12 months"), opt("12m+", "Plus d’un an", "Over a year"), opt("exploring", "Je m’informe", "Just looking")];
 const TYPES_BUY = [opt("condo", "Condo", "Condo"), opt("house", "Maison", "House"), opt("plex", "Plex", "Plex"), opt("chalet", "Chalet", "Cottage"), opt("land", "Terrain", "Land")];
-const TYPES_INVEST = [opt("plex", "Plex (duplex, triplex…)", "Plex (duplex, triplex…)"), opt("condo", "Condo", "Condo"), opt("commercial", "Commercial", "Commercial"), opt("land", "Terrain", "Land")];
+const TYPES_INVEST = [opt("duplex", "Duplex", "Duplex"), opt("triplex", "Triplex", "Triplex"), opt("plex4_6", "4 à 6 logements", "4–6 units"), opt("plex7", "7 logements et +", "7+ units"),
+  opt("condo", "Condo", "Condo"), opt("mixed", "Immeuble mixte", "Mixed-use building"), opt("commercial", "Commercial", "Commercial"), opt("land", "Terrain", "Land")];
+const YES_NO = [opt("yes", "Oui", "Yes"), opt("no", "Non", "No")];
+const PREAPPROVAL = [opt("yes", "Oui, préapprouvé", "Yes, pre-approved"), opt("in_progress", "C’est en cours", "In progress"), opt("no", "Pas encore", "Not yet")];
+const FINANCING = [opt("simple", "Plutôt simple", "Fairly simple"), opt("particular", "Particulière", "More particular"), opt("unsure", "Je ne sais pas", "Not sure")];
+const GOAL = [opt("income", "Revenus de location", "Rental income"), opt("growth", "Plus-value à long terme", "Long-term growth"), opt("owner_occupied", "Habiter un des logements", "Live in one unit"), opt("flip", "Rénover et revendre", "Renovate and resell")];
+const COMMERCIAL = [opt("office", "Bureaux", "Office"), opt("retail", "Commerce de détail", "Retail"), opt("industrial", "Industriel", "Industrial"), opt("restaurant", "Restaurant", "Restaurant"), opt("land", "Terrain", "Land")];
+const OCCUPANCY = [opt("owner", "J’y habite", "Owner-occupied"), opt("tenant", "Louée", "Rented"), opt("vacant", "Vacante", "Vacant")];
 const BEDROOMS = [opt(1, "1", "1"), opt(2, "2", "2"), opt(3, "3", "3"), opt(4, "4", "4"), opt(5, "5+", "5+")];
 const VISIT = [opt("weekday", "En semaine (jour)", "Weekdays (daytime)"), opt("evening", "En soirée", "Evenings"), opt("weekend", "La fin de semaine", "Weekends"), opt("flexible", "Flexible", "Flexible")];
 export const BUDGET_RANGE = { min: 100_000, max: 2_000_000, step: 25_000, initial: 450_000, accept: [20_000, 50_000_000] as const };
@@ -90,6 +106,12 @@ export function choiceOptions(field: ChoiceField, intents: Intent[], broker: Bro
     case "bedrooms": return BEDROOMS;
     case "timeline": return TIMELINE;
     case "visit_timing": return VISIT;
+    case "preapproval": return PREAPPROVAL;
+    case "financing_profile": return FINANCING;
+    case "first_time": case "must_sell_first": case "listed_elsewhere": return YES_NO;
+    case "invest_goal": return GOAL;
+    case "commercial_use": return COMMERCIAL;
+    case "occupancy": return OCCUPANCY;
     default: return [];
   }
 }
@@ -121,5 +143,8 @@ export const FIELD_LABELS: Record<FieldKey, T> = {
   area: t("Secteur", "Area"), property_type: t("Type de propriété", "Property type"), budget: t("Budget", "Budget"), timeline: t("Échéancier", "Timeline"),
   preapproval: t("Préapprobation", "Preapproval"), must_sell_first: t("Doit vendre d’abord", "Must sell first"), bedrooms: t("Chambres", "Bedrooms"),
   sell_location: t("Propriété à vendre", "Property to sell"), sell_property_type: t("Type (à vendre)", "Type (to sell)"), listing_ref: t("Propriété (visite)", "Listing (visit)"),
-  visit_timing: t("Disponibilités", "Availability"), name: t("Nom", "Name"), email: t("Courriel", "Email"), phone: t("Téléphone", "Phone"), preferred_channel: t("Canal préféré", "Preferred channel"),
+  visit_timing: t("Disponibilités", "Availability"),
+  first_time: t("Premier achat", "First purchase"), financing_profile: t("Financement", "Financing"), invest_goal: t("Objectif", "Goal"),
+  commercial_use: t("Usage commercial", "Commercial use"), occupancy: t("Occupation", "Occupancy"), listed_elsewhere: t("Inscrite ailleurs", "Listed elsewhere"),
+  name: t("Nom", "Name"), email: t("Courriel", "Email"), phone: t("Téléphone", "Phone"), preferred_channel: t("Canal préféré", "Preferred channel"),
 };

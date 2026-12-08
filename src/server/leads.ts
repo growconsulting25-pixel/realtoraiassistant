@@ -8,7 +8,8 @@ import type { ConvState, FieldKey } from "../core/types";
 import { sha256 } from "./crypto";
 import { many, one, type Queryable } from "./db";
 
-const PROJECT_KEYS: FieldKey[] = ["area", "property_type", "budget", "timeline", "preapproval", "must_sell_first", "bedrooms", "sell_location", "sell_property_type", "listing_ref", "visit_timing"];
+const PROJECT_KEYS: FieldKey[] = ["area", "property_type", "budget", "timeline", "preapproval", "must_sell_first", "bedrooms", "sell_location", "sell_property_type", "listing_ref", "visit_timing",
+  "first_time", "financing_profile", "invest_goal", "commercial_use", "occupancy", "listed_elsewhere"];
 
 export async function latestConsent(tx: Queryable, conversationId: string, purpose: "inquiry" | "marketing") {
   return one<{ granted: boolean; notice_version: string; recorded_at: string }>(tx,

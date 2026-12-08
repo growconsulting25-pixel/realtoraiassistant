@@ -16,10 +16,17 @@ export function getModel(): ModelProvider | null {
   const p = env("AI_PROVIDER") ?? "none";
   const model = env("AI_MODEL");
   if (p === "none" || !model) return null;
-  if (p === "anthropic") { const k = env("AI_API_KEY"); return k ? new AnthropicProvider({ apiKey: k, model, baseUrl: env("AI_BASE_URL") }) : null; }
+  // On Netlify, the AI Gateway injects ANTHROPIC_API_KEY / ANTHROPIC_BASE_URL automatically: no provider account or key to manage.
+  if (p === "anthropic") {
+    const k = env("AI_API_KEY") ?? env("ANTHROPIC_API_KEY");
+    return k ? new AnthropicProvider({ apiKey: k, model, baseUrl: env("AI_BASE_URL") ?? env("ANTHROPIC_BASE_URL") }) : null;
+  }
   if (p === "openai-compatible") { const b = env("AI_BASE_URL"); return b ? new OpenAICompatibleProvider({ apiKey: env("AI_API_KEY"), model, baseUrl: b }) : null; }
   return null;
 }
+
+/** Whether the "smart AI" mode can work on this deployment (a model is configured or injected by the Netlify AI Gateway). */
+export const aiAvailable = () => getModel() !== null;
 
 export const modelLimits = () => ({ timeoutMs: Math.min(Number(env("AI_TIMEOUT_MS") ?? 8000), 20_000), maxOutputTokens: Math.min(Number(env("AI_MAX_OUTPUT_TOKENS") ?? 400), 800) });
 

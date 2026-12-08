@@ -108,7 +108,7 @@ async function leadView(tx: Queryable, conversationId: string) {
 /** Optional model pass. Any failure returns null: the deterministic reply stands (C12). */
 async function modelPass(a: AssistantCtx, state: ConvState, out1: TurnOutput, text: string, faqs: FaqArticle[]) {
   const model = getModel();
-  if (!model || !out1.modelAllowed || !text) return { proposal: null as ValidatedProposal | null, meta: { source: "deterministic" } as Record<string, unknown> };
+  if (!model || a.broker.aiMode !== "smart" || !out1.modelAllowed || !text) return { proposal: null as ValidatedProposal | null, meta: { source: "deterministic" } as Record<string, unknown> };
   const lim = modelLimits();
   try {
     const r = await model.complete({ system: systemPrompt(a.broker), user: userPrompt({ state: out1.state, broker: a.broker, faqs, text }), schema: OUTPUT_SCHEMA as never, maxOutputTokens: lim.maxOutputTokens, timeoutMs: lim.timeoutMs });

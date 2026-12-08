@@ -101,7 +101,7 @@ describe("end-to-end conversation through the public API", () => {
   });
 
   it("C12 model timeout or malformed output: deterministic FR/EN fallback, no data loss", async () => {
-    const t = await tenant();
+    const t = await tenant({ aiMode: "smart" });
     for (const failing of [
       { name: "timeout", complete: async () => { throw new ModelError("timeout", "t"); } },
       { name: "malformed", complete: async () => ({ raw: "{not json", tokensIn: 5, tokensOut: 5, model: "x" }) },
@@ -116,8 +116,19 @@ describe("end-to-end conversation through the public API", () => {
     setModelOverride(null);
   });
 
-  it("model reply is used only when it passes validation and guards", async () => {
+  it("guided mode (default) never calls the model, even when one is configured", async () => {
     const t = await tenant();
+    let calls = 0;
+    setModelOverride({ name: "fake", complete: async () => { calls++; throw new Error("should not be called"); } });
+    const v = new Visitor(t.publicId, env.bg); await v.start();
+    await v.say("Quel est le meilleur quartier pour investir ?");
+    expect(calls).toBe(0);
+    expect(v.last.reply).toMatch(/dépend surtout de vos critères/);
+    setModelOverride(null);
+  });
+
+  it("model reply is used only when it passes validation and guards", async () => {
+    const t = await tenant({ aiMode: "smart" });
     const good: ModelProvider = { name: "fake", complete: async () => ({ raw: JSON.stringify({ reply: "Excellent choix, Laval est bien desservie. Pour que le courtier puisse faire le suivi, quel est votre nom ?", language: "fr", intents: ["buyer"], extracted_fields: [], faq_ids: [], handover_reason: null }), tokensIn: 100, tokensOut: 30, model: "fake-1" }) };
     setModelOverride(good);
     const v = new Visitor(t.publicId, env.bg); await v.start();

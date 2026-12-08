@@ -12,7 +12,7 @@ export interface NewTenant {
   broker?: { name?: string; agency?: string; areas?: string[]; publicEmail?: string; publicPhone?: string; website?: string; privacyUrl?: string };
   theme?: Partial<Theme>; welcomeFr?: string; welcomeEn?: string; status?: "draft" | "active";
   owner?: { email: string; password: string; name?: string };
-  mockCrmSecret?: string; allowance?: number;
+  mockCrmSecret?: string; allowance?: number; aiMode?: "guided" | "smart";
 }
 
 export async function createTenant(t: NewTenant): Promise<{ tenantId: string; publicId: string; assistantId: string; ownerId: string | null }> {
@@ -28,8 +28,8 @@ export async function createTenant(t: NewTenant): Promise<{ tenantId: string; pu
     const b = t.broker ?? {};
     await tx.query(`INSERT INTO broker_profiles (tenant_id, name, agency, areas, public_email, public_phone, website, privacy_url) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
       [tenantId, b.name ?? "", b.agency ?? "", b.areas ?? [], b.publicEmail ?? null, b.publicPhone ?? null, b.website ?? null, b.privacyUrl ?? null]);
-    const a = await one<{ id: string }>(tx, `INSERT INTO assistants (tenant_id, public_id, status, theme_json, welcome_fr, welcome_en) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
-      [tenantId, publicId, t.status ?? "draft", JSON.stringify(t.theme ?? {}), t.welcomeFr ?? "", t.welcomeEn ?? ""]);
+    const a = await one<{ id: string }>(tx, `INSERT INTO assistants (tenant_id, public_id, status, theme_json, welcome_fr, welcome_en, ai_mode) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+      [tenantId, publicId, t.status ?? "draft", JSON.stringify(t.theme ?? {}), t.welcomeFr ?? "", t.welcomeEn ?? "", t.aiMode ?? "guided"]);
     await tx.query(`INSERT INTO subscriptions (tenant_id, plan, status, conversation_allowance) VALUES ($1,'pilot','trialing',$2)`, [tenantId, t.allowance ?? Number(env("DEFAULT_CONVERSATION_ALLOWANCE") ?? 300)]);
     if (t.mockCrmSecret) await tx.query(`INSERT INTO integrations (tenant_id, provider, encrypted_secret, secret_hint, status) VALUES ($1,'mock',$2,$3,'untested')`, [tenantId, encrypt(t.mockCrmSecret), t.mockCrmSecret.slice(-4)]);
     if (ownerId) await tx.query(`INSERT INTO memberships (tenant_id, user_id, role) VALUES ($1,$2,'owner')`, [tenantId, ownerId]);
