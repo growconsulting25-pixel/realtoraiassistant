@@ -1,0 +1,9 @@
+node_modules
+dist
+dist-server
+.data
+.env
+.env.*
+!.env.selfhost.example
+.git
+demo-site/assistants.json

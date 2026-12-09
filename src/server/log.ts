@@ -1,6 +1,6 @@
 /** Structured, redacted logging: e-mails, phone numbers and secrets never reach logs (test S05). */
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
-const PHONE = /\+?\d[\d\s().-]{7,}\d/g;
+const PHONE = /(?<![\w-])\+?\d[\d\s().-]{7,}\d(?![\w-])/g; // not inside identifiers (UUIDs, tokens)
 const SECRETISH = /\b(sk|pk|key|tok|mock)[_-][A-Za-z0-9_-]{6,}\b/gi;
 
 export function redact(s: string): string {

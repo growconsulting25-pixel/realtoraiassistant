@@ -111,7 +111,7 @@ async function modelPass(a: AssistantCtx, state: ConvState, out1: TurnOutput, te
   const model = getModel();
   const skip = !model ? "not_configured" : a.broker.aiMode !== "smart" ? "guided_mode" : !out1.modelAllowed ? "safety_rule" : !text ? "button_answer" : null;
   if (skip || !model) {
-    if (skip && skip !== "button_answer") log("info", "model.skipped", { tenant: a.tenantId, reason: skip });
+    if (skip && skip !== "button_answer" && skip !== "not_configured") log("info", "model.skipped", { tenant: a.tenantId, reason: skip });
     return { proposal: null as ValidatedProposal | null, meta: { source: "deterministic", skipped: skip ?? "not_configured" } as Record<string, unknown> };
   }
   const lim = modelLimits();

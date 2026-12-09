@@ -15,7 +15,9 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p apps/tsconfig.json",
     "test": "vitest run",
     "worker": "tsx scripts/run-worker.ts",
-    "migrate": "tsx src/server/migrate.ts"
+    "migrate": "tsx src/server/migrate.ts",
+    "build:server": "esbuild scripts/server.ts --bundle --platform=node --format=esm --target=node22 --packages=external --outfile=dist-server/server.mjs",
+    "start": "node dist-server/server.mjs"
   },
   "dependencies": {
     "@netlify/database": "^2.0.4",
@@ -36,6 +38,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "autoprefixer": "^10.7.0",
+    "esbuild": "^0.28.2",
     "postcss": "^8.5.33",
     "tailwindcss": "^3.4.19",
     "tsx": "^4.23.15",

@@ -59,3 +59,11 @@ describe("guard: what a good model reply may contain", () => {
     expect(guardReplyReason("x".repeat(1300), ctx)).toBe("too_long");
   });
 });
+
+describe("log redaction", () => {
+  it("masks phones and e-mails but not identifiers", async () => {
+    const { redact } = await import("../../src/server/log");
+    expect(redact('{"tenant":"66c04e78-e3e1-46e9-8123-4567890e0314bf"}')).toContain("66c04e78-e3e1-46e9-8123-4567890e0314bf");
+    expect(redact("call 514-555-0123 or +1 (450) 555-0147, mail a@b.ca")).toBe("call [phone] or [phone], mail [email]");
+  });
+});
