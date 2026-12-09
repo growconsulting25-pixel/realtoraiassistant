@@ -10,3 +10,4 @@ dist-widget
 .netlify
 demo-site/assistants.json
 dist-server
+livraison/
