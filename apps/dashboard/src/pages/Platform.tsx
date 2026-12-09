@@ -41,8 +41,8 @@ function Tenants() {
               <td className="td tabular-nums">{fmtNum(t.conversations_this_month)} / {fmtNum(t.conversation_allowance)}</td>
               <td className="td tabular-nums">{fmtNum(t.leads)}</td>
               <td className="td tabular-nums">{t.crm_errors ? <span className="font-semibold text-red-700">{t.crm_errors}</span> : 0}</td>
-              <td className="td"><div className="flex gap-1"><button className="btn-secondary py-1" onClick={() => setReinvite({ id: t.id, name: t.name })}>{L("Inviter", "Invite")}</button>
-                <button className="btn-secondary py-1" onClick={() => setSupport({ id: t.id, name: t.name })}>{L("Accès support", "Support access")}</button></div></td>
+              <td className="td"><div className="flex gap-1"><button className="btn-primary py-1" onClick={() => { setTenant(t.id); location.hash = "#/overview"; location.reload(); }}>{L("Gérer", "Manage")}</button>
+                <button className="btn-secondary py-1" title={L("Donner au courtier un accès à son tableau de bord (facultatif)", "Give the realtor access to their dashboard (optional)")} onClick={() => setReinvite({ id: t.id, name: t.name })}>{L("Inviter", "Invite")}</button></div></td>
             </tr>))}</tbody>
         </table>
       </div>
@@ -58,32 +58,50 @@ function Tenants() {
 }
 
 function CreateTenant({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
-  const [f, setF] = useState({ name: "", slug: "", locale: "fr", email: "", ownerName: "", allowance: 300 });
+  const [f, setF] = useState({ name: "", slug: "", locale: "fr", allowance: 300, brokerName: "", agency: "", publicEmail: "", publicPhone: "", website: "", areas: "", invite: false, email: "" });
   const [err, setErr] = useState<string | null>(null);
-  const [link, setLink] = useState<string | null>(null);
+  const [done, setDone] = useState<{ tenantId: string; inviteUrl?: string } | null>(null);
   const submit = async () => {
     setErr(null);
-    try { const r = await api<{ inviteUrl: string }>("/admin/tenants", { body: { name: f.name, slug: f.slug, locale: f.locale, allowance: f.allowance, owner: { email: f.email, name: f.ownerName || undefined } } }); setLink(r.inviteUrl); }
-    catch (e) { setErr((e as Error).message); }
+    try {
+      const r = await api<{ tenantId: string; inviteUrl?: string }>("/admin/tenants", { body: {
+        name: f.name, slug: f.slug, locale: f.locale, allowance: f.allowance,
+        broker: { name: f.brokerName || f.name, agency: f.agency, publicEmail: f.publicEmail, publicPhone: f.publicPhone, website: f.website, areas: f.areas.split(",").map((x) => x.trim()).filter(Boolean) },
+        ...(f.invite && f.email ? { owner: { email: f.email, name: f.brokerName || undefined } } : {}),
+      } });
+      setDone(r);
+    } catch (e) { setErr((e as Error).message); }
   };
-  if (link) return (
+  const open = (id: string, page = "appearance") => { setTenant(id); location.hash = `#/${page}`; location.reload(); };
+  if (done) return (
     <Modal title={L("Courtier créé", "Broker created")} onClose={onDone}>
-      <InviteLink url={link} email={f.email} onCopied={() => {}} />
-      <div className="mt-4 flex justify-end"><button className="btn-primary" onClick={onDone}>{L("Terminé", "Done")}</button></div>
+      <p className="mb-3 text-sm">{L("Le compte est prêt. Continuez la configuration : logo et couleurs, réponses, Utilmo CRM, puis installation.", "The account is ready. Continue the setup: logo and colours, answers, Utilmo CRM, then installation.")}</p>
+      {done.inviteUrl && <div className="mb-3"><InviteLink url={done.inviteUrl} email={f.email} onCopied={() => {}} /></div>}
+      <div className="flex justify-end gap-2"><button className="btn-secondary" onClick={onDone}>{L("Plus tard", "Later")}</button><button className="btn-primary" onClick={() => open(done.tenantId)}>{L("Configurer maintenant →", "Set up now →")}</button></div>
     </Modal>
   );
+  const slugify = (v: string) => v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
   return (
-    <Modal title={L("Nouveau courtier", "New broker")} onClose={onClose}>
+    <Modal title={L("Nouveau courtier", "New broker")} onClose={onClose} wide>
       <ErrorBox error={err} />
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label={L("Nom du compte", "Account name")}><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value, slug: f.slug || e.target.value.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") })} /></Field>
-        <Field label="Slug"><input className="input font-mono" value={f.slug} onChange={(e) => setF({ ...f, slug: e.target.value })} /></Field>
-        <Field label={L("Courriel du propriétaire", "Owner e-mail")}><input className="input" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
-        <Field label={L("Nom du propriétaire", "Owner name")}><input className="input" value={f.ownerName} onChange={(e) => setF({ ...f, ownerName: e.target.value })} /></Field>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label={L("Nom du compte", "Account name")}><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value, slug: f.slug && f.slug !== slugify(f.name) ? f.slug : slugify(e.target.value) })} /></Field>
+        <Field label={L("Identifiant", "Identifier")}><input className="input font-mono" value={f.slug} onChange={(e) => setF({ ...f, slug: e.target.value })} /></Field>
         <Field label={L("Conversations / mois", "Conversations / month")}><input className="input" type="number" min={0} value={f.allowance} onChange={(e) => setF({ ...f, allowance: +e.target.value })} /></Field>
+        <Field label={L("Nom du courtier (affiché)", "Broker name (shown)")}><input className="input" value={f.brokerName} onChange={(e) => setF({ ...f, brokerName: e.target.value })} /></Field>
+        <Field label={L("Agence", "Agency")}><input className="input" value={f.agency} onChange={(e) => setF({ ...f, agency: e.target.value })} /></Field>
         <Field label={L("Langue", "Language")}><select className="input" value={f.locale} onChange={(e) => setF({ ...f, locale: e.target.value })}><option value="fr">Français</option><option value="en">English</option></select></Field>
+        <Field label={L("Courriel public", "Public e-mail")}><input className="input" type="email" value={f.publicEmail} onChange={(e) => setF({ ...f, publicEmail: e.target.value })} /></Field>
+        <Field label={L("Téléphone public", "Public phone")}><input className="input" value={f.publicPhone} onChange={(e) => setF({ ...f, publicPhone: e.target.value })} /></Field>
+        <Field label={L("Site web", "Website")}><input className="input" placeholder="https://…" value={f.website} onChange={(e) => setF({ ...f, website: e.target.value })} /></Field>
       </div>
-      <div className="mt-4 flex justify-end gap-2"><button className="btn-secondary" onClick={onClose}>{L("Annuler", "Cancel")}</button><button className="btn-primary" onClick={submit}>{L("Créer", "Create")}</button></div>
+      <div className="mt-3"><Field label={L("Secteurs desservis (séparés par des virgules)", "Areas served (comma-separated)")}><input className="input" value={f.areas} onChange={(e) => setF({ ...f, areas: e.target.value })} /></Field></div>
+      <div className="mt-3 rounded-lg border border-slate-200 p-3">
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.invite} onChange={(e) => setF({ ...f, invite: e.target.checked })} /> {L("Donner aussi au courtier un accès à son tableau de bord (facultatif)", "Also give the realtor access to their dashboard (optional)")}</label>
+        {f.invite && <div className="mt-2"><Field label={L("Courriel du courtier", "Realtor e-mail")}><input className="input" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field></div>}
+      </div>
+      <div className="mt-4 flex justify-end gap-2"><button className="btn-secondary" onClick={onClose}>{L("Annuler", "Cancel")}</button>
+        <button className="btn-primary" disabled={f.name.trim().length < 2 || !/^[a-z0-9-]{2,60}$/.test(f.slug)} onClick={submit}>{L("Créer", "Create")}</button></div>
     </Modal>
   );
 }

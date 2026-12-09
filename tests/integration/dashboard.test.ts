@@ -145,16 +145,20 @@ describe("Dashboard API", () => {
 });
 
 describe("Super-admin", () => {
-  it("support access needs a justified, time-limited grant and is audited", async () => {
-    const t = await tenant();
+  it("managed service: staff open any realtor account directly (owner rights), changes and views are audited; realtors stay isolated", async () => {
+    const t = await tenant(), other = await tenant();
     const sa = await user(null, null, true);
-    expect((await sa.call("GET", "/dashboard/leads", undefined, t.tenantId)).status).toBe(403);
-    expect((await sa.call("POST", "/admin/support-access", { tenantId: t.tenantId, reason: "short", minutes: 30 })).status).toBe(400);
-    expect((await sa.call("POST", "/admin/support-access", { tenantId: t.tenantId, reason: "Ticket 42: broker cannot see leads", minutes: 30 })).status).toBe(200);
+    const me = await (await sa.call("GET", "/me")).json();
+    expect(me.managedTenants.map((x: any) => x.id)).toEqual(expect.arrayContaining([t.tenantId, other.tenantId]));
     expect((await sa.call("GET", "/dashboard/leads", undefined, t.tenantId)).status).toBe(200);
-    expect(await q(`SELECT 1 FROM audit_logs WHERE tenant_id=$1 AND action='support.access'`, [t.tenantId])).toHaveLength(1);
+    expect((await sa.call("PATCH", "/dashboard/assistant", { welcome_fr: "Bonjour de l’équipe!" }, t.tenantId)).status).toBe(200);
+    expect((await sa.call("PATCH", "/dashboard/account", { retention_days: 180 }, t.tenantId)).status).toBe(200); // owner-level settings
+    const log = await q(`SELECT action FROM audit_logs WHERE tenant_id=$1 AND actor_id=$2 ORDER BY created_at`, [t.tenantId, sa.id]);
+    expect(log.map((r: any) => r.action)).toEqual(expect.arrayContaining(["staff.viewed", "staff.changed"]));
+    expect((await sa.call("GET", "/dashboard/leads", undefined, "00000000-0000-4000-8000-000000000000")).status).toBe(404);
     const broker = await user(t.tenantId, "owner");
     expect((await broker.call("GET", "/admin/tenants")).status).toBe(403);
+    expect((await broker.call("GET", "/dashboard/leads", undefined, other.tenantId)).status).toBe(403);
   });
 
   it("CRM error queue exposes no personal data", async () => {

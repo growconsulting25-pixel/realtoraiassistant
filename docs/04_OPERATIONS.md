@@ -37,7 +37,8 @@ Required variables are listed in `.env.example`. `SESSION_SECRET`, `AUTH_SECRET`
 4. Set secrets and `APP_BASE_URL`. Keep `REQUIRE_DOMAIN_VERIFICATION=true` and `ALLOW_LOCALHOST_ORIGINS=false`.
 5. Open `/app/`, create the first super-admin with `SETUP_TOKEN` (works once), then rotate or remove `SETUP_TOKEN`.
 6. Import the global knowledge base: it is imported **pending review**, never auto-published. Publish each article from *Plateforme → Révision des réponses* after a qualified review.
-7. Create realtor accounts from *Plateforme → Courtiers → Nouveau courtier* (name + owner e-mail). Copy the **invitation link** and send it: the realtor chooses their own password and lands in their own dashboard. They complete the checklist (profile, branding, CRM, installation — the domain is verified automatically once the snippet is on their site — test, activation) and invite their team from *Équipe*.
+7. **Managed service**: Utilmo staff create and fully set up each realtor from *Plateforme → Courtiers → Nouveau courtier* (account + profile), then *Gérer* opens that realtor's whole dashboard (appearance, answers, Utilmo CRM webhook, installation snippet, leads). Every staff change is written to the realtor's audit log. Giving the realtor their own login is optional (invitation link).
+   Previously: (name + owner e-mail). Copy the **invitation link** and send it: the realtor chooses their own password and lands in their own dashboard. They complete the checklist (profile, branding, CRM, installation — the domain is verified automatically once the snippet is on their site — test, activation) and invite their team from *Équipe*.
    - Forgotten password: *Plateforme → Réinitialiser un mot de passe* gives a 24 h link.
 
 Scheduled functions: `netlify/functions/worker.ts` runs every minute (CRM outbox) and hourly at minute 0 (retention purge, housekeeping). Manual run: `DATABASE_URL=… npm run worker -- --retention`.

@@ -38,7 +38,8 @@ export async function requireUser(req: Request): Promise<{ id: string; email: st
 
 /**
  * Tenant access is resolved from the membership table, never trusted from the request: the tenant id
- * the client sends is only a selector. Platform staff need an unexpired, justified support grant.
+ * the client sends is only a selector. Managed service: Utilmo staff (super-admins) set up and manage every
+ * realtor account themselves, with owner rights; each change they make is written to that realtor's audit log.
  */
 export const ROLE_RANK = RANK;
 export async function requireTenant(req: Request, minRole: Role = "viewer"): Promise<TenantAccess> {
@@ -51,8 +52,8 @@ export async function requireTenant(req: Request, minRole: Role = "viewer"): Pro
     return { userId: u.id, tenantId, role: m.role, superAdmin: u.isSuperAdmin, support: false };
   }
   if (u.isSuperAdmin) {
-    const g = await one<{ id: string }>(service(), `SELECT id FROM support_grants WHERE tenant_id = $1 AND user_id = $2 AND expires_at > now()`, [tenantId, u.id]);
-    if (g && minRole !== "owner") return { userId: u.id, tenantId, role: "admin", superAdmin: true, support: true };
+    if (!(await one(service(), `SELECT 1 FROM tenants WHERE id = $1`, [tenantId]))) throw new HttpError(404, "not_found");
+    return { userId: u.id, tenantId, role: "owner", superAdmin: true, support: true };
   }
   throw new HttpError(403, "forbidden");
 }

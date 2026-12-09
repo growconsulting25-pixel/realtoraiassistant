@@ -24,16 +24,21 @@ export async function handleAdmin(req: Request, sub: string): Promise<Response> 
 
   if (M === "POST" && sub === "/tenants") {
     const b = z.object({ name: z.string().min(2).max(200), slug: z.string().regex(/^[a-z0-9-]{2,60}$/), locale: z.enum(["fr", "en"]).default("fr"),
-      owner: z.object({ email: z.string().email().max(200), password: z.string().max(200).optional(), name: z.string().max(100).optional() }), allowance: z.number().int().min(0).max(1_000_000).optional() }).parse(await readJson(req));
+      owner: z.object({ email: z.string().email().max(200), password: z.string().max(200).optional(), name: z.string().max(100).optional() }).optional(),
+      broker: z.object({ name: z.string().max(120).optional(), agency: z.string().max(120).optional(), areas: z.array(z.string().min(1).max(60)).max(50).optional(),
+        publicEmail: z.string().email().max(200).or(z.literal("")).optional(), publicPhone: z.string().max(30).optional(), website: z.string().max(300).regex(/^(https:\/\/[^\s"'<>]+)?$/).optional() }).strict().optional(),
+      allowance: z.number().int().min(0).max(1_000_000).optional() }).parse(await readJson(req));
+    const broker = b.broker ? { ...b.broker, publicEmail: b.broker.publicEmail || undefined, website: b.broker.website || undefined } : { name: b.name };
     if (await one(db, `SELECT 1 FROM tenants WHERE slug = $1`, [b.slug])) throw new HttpError(409, "slug_taken", "This identifier is already used.");
-    if (b.owner.password) {
+    if (b.owner?.password) {
       const err = validatePassword(b.owner.password); if (err) throw new HttpError(400, "weak_password", err);
-      const r = await createTenant({ name: b.name, slug: b.slug, locale: b.locale, owner: { ...b.owner, password: b.owner.password }, allowance: b.allowance });
+      const r = await createTenant({ name: b.name, slug: b.slug, locale: b.locale, owner: { ...b.owner, password: b.owner.password }, allowance: b.allowance, broker });
       await audit(db, r.tenantId, admin.id, "tenant.created", "tenant", r.tenantId);
       return json(r);
     }
-    // Recommended: no password typed by staff. The broker chooses it through a single-use invitation link.
-    const r = await createTenant({ name: b.name, slug: b.slug, locale: b.locale, allowance: b.allowance });
+    // Managed service: Utilmo sets everything up; the realtor gets dashboard access only if staff invites them.
+    const r = await createTenant({ name: b.name, slug: b.slug, locale: b.locale, allowance: b.allowance, broker });
+    if (!b.owner) { await audit(db, r.tenantId, admin.id, "tenant.created", "tenant", r.tenantId, { managed: true }); return json(r); }
     await ensureInvitedUser(b.owner.email, b.owner.name);
     const link = await createLink({ purpose: "invite", email: b.owner.email, tenantId: r.tenantId, role: "owner", createdBy: admin.id, origin: new URL(req.url).origin });
     await audit(db, r.tenantId, admin.id, "tenant.created", "tenant", r.tenantId, { invited: true });

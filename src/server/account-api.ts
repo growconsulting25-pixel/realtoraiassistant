@@ -46,6 +46,7 @@ export async function handleMe(req: Request): Promise<Response> {
     return json({ ok: true });
   }
   const tenants = await many(service(), `SELECT t.id, t.name, t.is_demo, m.role FROM memberships m JOIN tenants t ON t.id = m.tenant_id WHERE m.user_id = $1 ORDER BY t.name`, [u.id]);
-  const support = u.isSuperAdmin ? await many(service(), `SELECT t.id, t.name, t.is_demo, 'admin' AS role, g.expires_at FROM support_grants g JOIN tenants t ON t.id = g.tenant_id WHERE g.user_id = $1 AND g.expires_at > now()`, [u.id]) : [];
-  return json({ user: u, tenants, supportTenants: support });
+  const managed = u.isSuperAdmin ? await many(service(), `SELECT t.id, t.name, t.is_demo, t.status, 'owner' AS role FROM tenants t
+    WHERE NOT EXISTS (SELECT 1 FROM memberships m WHERE m.tenant_id = t.id AND m.user_id = $1) ORDER BY t.is_demo DESC, t.name`, [u.id]) : [];
+  return json({ user: u, tenants, managedTenants: managed });
 }

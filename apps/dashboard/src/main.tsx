@@ -23,7 +23,8 @@ export type Role = "owner" | "admin" | "agent" | "viewer";
 export interface Me {
   user: { id: string; email: string; name: string | null; isSuperAdmin: boolean; uiLanguage: string };
   tenants: { id: string; name: string; is_demo: boolean; role: Role }[];
-  supportTenants: { id: string; name: string; is_demo: boolean; role: Role; expires_at: string }[];
+  /** Utilmo staff: every realtor account they manage (managed service). */
+  managedTenants: { id: string; name: string; is_demo: boolean; role: Role; status?: string }[];
 }
 const RANK: Record<Role, number> = { viewer: 1, agent: 2, admin: 3, owner: 4 };
 
@@ -42,7 +43,7 @@ function App() {
 
   const loadMe = () => api<Me>("/me").then((m) => {
     if (m.user.uiLanguage && m.user.uiLanguage !== getLang() && !localStorage.getItem("ra-lang")) { setLang(m.user.uiLanguage as "fr" | "en"); return; }
-    const all = [...m.tenants, ...m.supportTenants];
+    const all = [...m.tenants, ...(m.managedTenants ?? [])];
     const cur = all.find((t) => t.id === getTenant()) ?? all[0];
     if (cur) { setTenant(cur.id); setT(cur.id); }
     setMe(m);
@@ -52,10 +53,10 @@ function App() {
   if (page === "invite" && rest[0]) return <AcceptInvite token={rest[0]} onDone={(tid) => { if (tid) setTenant(tid); location.hash = "#/overview"; location.reload(); }} />;
   if (me === undefined) return <div className="p-10 text-sm text-slate-500">{L("Chargement…", "Loading…")}</div>;
   if (me === null) return <Login onLoggedIn={loadMe} />;
-  const all = [...me.tenants, ...me.supportTenants];
+  const all = [...me.tenants, ...(me.managedTenants ?? [])];
   const current = all.find((t) => t.id === tenant);
   const role: Role = current?.role ?? "viewer";
-  const support = !!me.supportTenants.find((t) => t.id === tenant);
+  const staff = me.user.isSuperAdmin;
 
   const NAV = [
     { id: "overview", label: L("Tableau de bord", "Dashboard"), icon: BarChart3, min: "viewer" },
@@ -73,7 +74,7 @@ function App() {
   const nav = current ? NAV.filter((n) => RANK[role] >= RANK[n.min as Role]) : [];
   const pages: Record<string, React.ReactElement> = {
     overview: <Overview role={role} />, leads: <Leads id={rest[0]} role={role} />, conversations: <Conversations id={rest[0]} role={role} />,
-    knowledge: <Knowledge role={role} />, profile: <BrokerProfile role={role} />, appearance: <Appearance role={role} />, install: <Install role={role} staff={support} />, team: <Team role={role} />,
+    knowledge: <Knowledge role={role} />, profile: <BrokerProfile role={role} />, appearance: <Appearance role={role} />, install: <Install role={role} staff={staff} />, team: <Team role={role} />,
     integration: <Integration role={role} />, account: <Account role={role} />, audit: <Audit />, platform: <Platform />,
   };
   const logout = async () => { await api("/auth/logout", { method: "POST" }).catch(() => {}); setMe(null); };
@@ -82,13 +83,8 @@ function App() {
     <div className="flex min-h-screen">
       <aside className={`${mobileNav ? "fixed inset-0 z-40 flex" : "hidden"} w-64 flex-col border-r border-slate-200 bg-white md:static md:flex`}>
         <div className="flex items-center gap-2 px-5 py-5"><img src="/brand/utilmo-logo_2024.png" alt="Utilmo" className="h-7" /><span className="rounded bg-brand-accent/10 px-1.5 py-0.5 text-[11px] font-bold text-brand-accent">{L("IMMOBILIER", "REAL ESTATE")}</span></div>
-        {all.length > 1 && (
-          <div className="px-4 pb-3"><label className="label" htmlFor="tenant">{L("Courtier", "Broker")}</label>
-            <select id="tenant" className="input" value={tenant ?? ""} onChange={(e) => { setTenant(e.target.value); location.hash = "#/overview"; location.reload(); }}>
-              {all.map((t) => <option key={t.id} value={t.id}>{t.name}{t.is_demo ? " (démo)" : ""}{me.supportTenants.some((s) => s.id === t.id) ? " — support" : ""}</option>)}
-            </select></div>
-        )}
-        {support && <div className="mx-4 mb-3 rounded-lg bg-amber-50 p-2 text-xs text-amber-800">{L("Accès support temporaire — chaque consultation est journalisée.", "Temporary support access — every view is logged.")}</div>}
+        {(all.length > 1 || staff) && <TenantPicker all={all} tenant={tenant} />}
+        {staff && current && <div className="mx-4 mb-3 rounded-lg bg-brand/10 p-2 text-xs text-brand"><b>{L("Vous gérez :", "You are managing:")}</b> {current.name}<br /><span className="text-slate-500">{L("Chaque modification est inscrite au journal d’audit.", "Every change is written to the audit log.")}</span></div>}
         <nav className="flex-1 space-y-0.5 px-3" aria-label={L("Navigation principale", "Main navigation")}>
           {nav.map((n) => (
             <a key={n.id} href={`#/${n.id}`} onClick={() => setMobileNav(false)} aria-current={page === n.id ? "page" : undefined}
@@ -119,6 +115,24 @@ function App() {
         </div>
         <div className="mx-auto max-w-7xl p-4 sm:p-8" key={(tenant ?? "") + hash}>{shown}</div>
       </main>
+    </div>
+  );
+}
+
+/** Realtor switcher with search (Utilmo staff may manage many accounts). */
+function TenantPicker({ all, tenant }: { all: { id: string; name: string; is_demo: boolean }[]; tenant: string | null }) {
+  const [q, setQ] = useState("");
+  const f = q.trim().toLowerCase();
+  const list = f ? all.filter((t) => t.name.toLowerCase().includes(f)) : all;
+  const go = (id: string) => { setTenant(id); location.hash = "#/overview"; location.reload(); };
+  return (
+    <div className="space-y-1.5 px-4 pb-3">
+      <label className="label" htmlFor="tenant">{L("Courtier", "Broker")}</label>
+      {all.length > 8 && <input className="input py-1.5" placeholder={L("Rechercher un courtier…", "Search a broker…")} value={q} onChange={(e) => setQ(e.target.value)} aria-label={L("Rechercher un courtier", "Search a broker")} />}
+      <select id="tenant" className="input" value={list.some((t) => t.id === tenant) ? tenant ?? "" : ""} onChange={(e) => e.target.value && go(e.target.value)}>
+        {!list.some((t) => t.id === tenant) && <option value="">{L(`${list.length} résultat(s)…`, `${list.length} result(s)…`)}</option>}
+        {list.map((t) => <option key={t.id} value={t.id}>{t.name}{t.is_demo ? " (démo)" : ""}</option>)}
+      </select>
     </div>
   );
 }

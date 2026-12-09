@@ -126,3 +126,17 @@ describe("3. simpler domain verification", () => {
     expect(await siteHasSnippet("localhost", "ra_x")).toMatchObject({ found: false });
   });
 });
+
+describe("managed service: create and set up a realtor entirely from the platform", () => {
+  it("creates the account with its profile, no realtor login needed; staff configure it directly", async () => {
+    const sa = await superAdmin();
+    const r = await (await call(sa, "POST", "/admin/tenants", { name: "Géré par Utilmo", slug: `managed-${Date.now()}`,
+      broker: { name: "Sophie Lavoie", agency: "Agence Ex", publicEmail: "sophie@example.test", publicPhone: "450 555-0147", areas: ["Laval", "Mascouche"] } })).json();
+    expect(r.inviteUrl).toBeUndefined();
+    expect(await q(`SELECT 1 FROM memberships WHERE tenant_id=$1`, [r.tenantId])).toHaveLength(0);
+    const prof = await (await call(sa, "GET", "/dashboard/profile", undefined, r.tenantId)).json();
+    expect(prof).toMatchObject({ name: "Sophie Lavoie", agency: "Agence Ex", areas: ["Laval", "Mascouche"] });
+    expect((await call(sa, "PUT", "/dashboard/integration", { provider: "utilmo", secret: "https://app.utilmo.com/webhook/ndP0mVbBTestTok3n" }, r.tenantId)).status).toBe(200);
+    expect((await call(sa, "PATCH", "/dashboard/assistant", { status: "active", theme: { primaryColor: "#123456" } }, r.tenantId)).status).toBe(200);
+  });
+});

@@ -464,7 +464,9 @@ export async function handleDashboard(req: Request, subpath: string, ctx: { wait
     const m = r.method === req.method ? subpath.match(r.path) : null;
     if (!m) continue;
     const acc = await requireTenant(req, r.role);
-    if (acc.support) await withTenant(acc.tenantId, (tx) => audit(tx, acc.tenantId, acc.userId, "support.access", "route", `${req.method} ${subpath}`));
+    // Staff changes are always logged; staff views at most once an hour per account (traceability without noise).
+    if (acc.support && (req.method !== "GET" || (await rateLimit(`staffview:${acc.userId}:${acc.tenantId}`, 1, 3600))))
+      await withTenant(acc.tenantId, (tx) => audit(tx, acc.tenantId, acc.userId, req.method === "GET" ? "staff.viewed" : "staff.changed", "route", `${req.method} ${subpath}`));
     const out = r.tx === false ? await r.run(req, acc, null as never, m.slice(1)) : await withTenant(acc.tenantId, (tx) => r.run(req, acc, tx, m.slice(1)));
     if (/\/retry$|\/integration\/test$/.test(subpath)) ctx.waitUntil?.(processOutbox({ tenantId: acc.tenantId }).catch(() => {}));
     return out instanceof Response ? out : json(out);
