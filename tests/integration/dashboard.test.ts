@@ -102,7 +102,8 @@ describe("Dashboard API", () => {
     expect((await q(`SELECT encrypted_secret FROM integrations WHERE tenant_id=$1`, [t.tenantId]))[0].encrypted_secret).not.toContain("mock_invalid");
     const test = await (await owner.call("POST", "/dashboard/integration/test")).json();
     expect(test.ok).toBe(false);
-    expect(g.providers.find((p: any) => p.id === "utilmo").available).toBe(false);
+    expect(g.providers.find((p: any) => p.id === "utilmo").available).toBe(true);
+    expect((await owner.call("PUT", "/dashboard/integration", { provider: "utilmo", secret: "https://evil.example/webhook/abcdefgh123" })).status).toBe(400);
   });
 
   it("U04 knowledge: brokers add their own answers but cannot edit global articles", async () => {
@@ -246,5 +247,28 @@ describe("AI check button", () => {
     } finally { setModelOverride(null); }
     const viewer = await user(t.tenantId, "viewer");
     expect((await viewer.call("POST", "/dashboard/ai-check")).status).toBe(403);
+  });
+});
+
+describe("Utilmo webhook settings", () => {
+  it("saves the webhook link (token only, encrypted) and partial Utilmo settings", async () => {
+    const t = await tenant();
+    const owner = await user(t.tenantId, "owner");
+    const r = await owner.call("PUT", "/dashboard/integration", { provider: "utilmo", secret: "https://app.utilmo.com/webhook/ndP0mVbBTestTok3n",
+      mapping: { utilmo: { actionPlan: "123,456", notify: true, types: { buyer: "1" } } } });
+    expect(r.status).toBe(200);
+    const g = await (await owner.call("GET", "/dashboard/integration")).json();
+    expect(g.integration).toMatchObject({ provider: "utilmo", secret: "••••Tok3n".replace("Tok3n", "ok3n") });
+    expect(g.integration.mapping_json.utilmo).toMatchObject({ actionPlan: "123,456", types: { buyer: "1" } });
+    expect((await owner.call("PUT", "/dashboard/integration", { provider: "utilmo", mapping: { utilmo: { actionPlan: "abc" } } })).status).toBe(400);
+  });
+});
+
+describe("mock CRM mapping save", () => {
+  it("accepts a partial custom-field mapping, as the dashboard sends", async () => {
+    const t = await tenant();
+    const owner = await user(t.tenantId, "owner");
+    const r = await owner.call("PUT", "/dashboard/integration", { provider: "mock", mapping: { customFields: { area: "city", budget: "budget" }, tagPrefix: "utilmo-ai", workflow: "welcome" } });
+    expect(r.status).toBe(200);
   });
 });

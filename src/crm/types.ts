@@ -13,9 +13,13 @@ export interface CrmContactInput {
   source: string;
   sourceUrl: string | null;
   consent: { inquiry: boolean; marketing: boolean; noticeVersion: string; recordedAt: string };
+  intents?: string[];
+  project?: Record<string, string | number | null>;
+  /** True until the welcome automation has been requested once for this lead. */
+  firstDelivery?: boolean;
 }
 
-export interface CrmCapabilities { idempotentUpsert: boolean; tags: boolean; pipelines: boolean; workflows: boolean }
+export interface CrmCapabilities { idempotentUpsert: boolean; tags: boolean; pipelines: boolean; workflows: boolean; /** automations are requested inside upsertContact (first delivery) */ welcomeOnUpsert?: boolean }
 
 export interface CrmAdapter {
   readonly provider: string;

@@ -1,33 +1,25 @@
-# 6. Utilmo CRM integration — checklist
+# 6. Utilmo CRM integration
 
-The product is wired end-to-end against the adapter contract in `src/crm/types.ts`. Only `src/crm/utilmo.ts` needs real code once Utilmo's API is documented. **Do not guess endpoints, field names or auth.**
+Implemented from Utilmo's developer documentation: **Inbound webhook** (`https://app.utilmo.com/docs/webhooks/index.html`).
+Code: `src/crm/utilmo.ts`. No undocumented endpoint, field or behaviour is assumed.
 
-## What the rest of the system already does
+## How it works
+- Each realtor pastes their webhook link from Utilmo (*Profil → Webhook interne*) in the dashboard (*Utilmo CRM*). Only
+  `https://app.utilmo.com/webhook/<token>` is accepted; the token is stored encrypted and never shown again.
+- *Tester la connexion* calls the webhook **without lead data**: Utilmo answers with the agent id and `Empty Lead` and creates nothing.
+- Each permitted lead is sent by **POST form-encoded** (documented) with these documented fields:
+  `name`, `fname`, `lname`, `email`, `phone`, `lang` (f/e), `status=1`, `source`, `noty`, `type` (per project, configured by the realtor),
+  `tags`, `message` (project summary), `comment` (consent: contact yes + notice version + date, marketing yes/no, page),
+  `address`/`apartment` (property to sell, verified address), `property_mls` / `property_address` (property to visit), `meta` (JSON: project details, consent, idempotency key).
+- Automations: `action_plan` is sent **once**, with the first delivery; `funnel_id` / `sms_funnel_id` only when the client **accepted marketing**.
+- Responses (documented): `Lead Created: <id>` → new lead; `Lead already exists: <id>` → matched by e-mail or phone (no duplicate). The id is stored as `utilmo:<id>`.
+- Errors (not documented by Utilmo, mapped conservatively): 429 → retry later; 5xx/network → retry with backoff (max 8); 401/403/404 → configuration error, no retry, admin alert; any other answer (e.g. `Empty Lead`) → validation error.
 
-- Leads are written with an outbox row in the **same transaction** (no lost leads). Each revision has idempotency key `<leadId>:<revision>`.
-- Worker: leases, `FOR UPDATE SKIP LOCKED`, in-order revisions per lead, backoff with jitter (30 s → 1 h), 8 attempts then dead-letter, reconciliation by `findContact` after a timeout when the CRM has no idempotency keys, manual review when several contacts match, conflicting e-mail/phone matches are never merged.
-- Only leads with **explicit inquiry permission** are sent; marketing permission is sent as a separate flag and never inferred.
-- Credentials are stored per realtor, AES-256-GCM encrypted, write-only (last 4 characters shown), never logged.
-- Field mapping is configurable per realtor (custom field names, tag prefix, welcome workflow) from the dashboard.
-- The welcome automation (e-mail/SMS sequences in Utilmo CRM) is triggered **once** per lead, on first successful delivery.
+## Not used (yet), on purpose
+- **Custom fields**: Utilmo's documentation says the payload structure for custom fields is not confirmed, so none are sent; all details are in `message` and `meta`.
+- **API tokens** (`api-tokens.php`): not needed for the webhook. Useful later to read back contacts or update them; needs Utilmo's API documentation.
+- Round-robin / `dispatch` assignment: available in the docs, not exposed in the dashboard yet.
 
-## Questions to answer from Utilmo's documentation
-
-| Contract method | Need to know |
-|---|---|
-| `testConnection()` | Auth scheme (API key header? OAuth?), a cheap authenticated endpoint, account identifier to display. |
-| `findContact({email, phone})` | Search by e-mail and by phone; phone format (E.164?); pagination; whether results can match several contacts. |
-| `upsertContact(input, idempotencyKey, externalId)` | Create vs update endpoints; does the API accept an idempotency key (then set `capabilities.idempotentUpsert = true`)? Partial update semantics (must not erase unrelated fields). Custom field API names and types. Where to store consent (fields? notes? dedicated consent API?). Language field. Note/activity endpoint for the summary. |
-| `applyTags(id, tags)` | Tag API, whether tags must pre-exist, max length. |
-| `triggerWorkflow(id, workflow)` | How to enrol a contact in an automation/sequence; whether enrolment is idempotent; how SMS consent is represented (CASL). |
-| Errors | Status codes for rate limiting (and `Retry-After`), validation, auth, server errors → map to `rate_limited`, `validation`, `auth`, `transient`, `timeout`. |
-| Limits | Rate limits per key/account; payload limits; timeouts. |
-| Webhooks (optional) | If Utilmo can notify contact deletion/unsubscribe, add a signed webhook to honour it. |
-
-## Implementation steps
-
-1. Implement `UtilmoCrmAdapter` with `fetch` (no SDK needed), a per-call timeout, and the error mapping above. Never log request bodies.
-2. Set `capabilities` truthfully.
-3. Mark the provider `available: true` in `getIntegration` (`src/server/dashboard-api.ts`).
-4. Add contract tests with recorded sandbox responses (no live calls in CI), mirroring `tests/integration/crm-sync.test.ts` (R01–R08).
-5. Run the acceptance suite against the **sandbox** on staging, then enable for one pilot realtor.
+## To confirm with Utilmo before production
+HTTP status codes, rate limits and retry behaviour (the docs say they are not specified); whether a lead update (later project
+details for an existing lead) updates `message`/`comment` or only custom fields ("retains its contact details").

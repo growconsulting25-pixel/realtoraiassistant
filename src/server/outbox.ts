@@ -76,7 +76,7 @@ async function runJob(job: Job): Promise<{ status: string; code?: string }> {
   const adapter: CrmAdapter | null = createAdapter(integ);
   if (!adapter) return withTenant(t, (tx) => fail(tx, job, lead.id, "validation"));
   const mapping: CrmMapping = { ...DEFAULT_MAPPING, ...(integ.mapping_json ?? {}), customFields: { ...DEFAULT_MAPPING.customFields, ...(integ.mapping_json?.customFields ?? {}) } };
-  const input = toCrmInput(lead, { inquiry: true, marketing: marketing?.granted === true, noticeVersion: inquiry.notice_version, recordedAt: new Date(inquiry.recorded_at).toISOString() }, mapping);
+  const input = { ...toCrmInput(lead, { inquiry: true, marketing: marketing?.granted === true, noticeVersion: inquiry.notice_version, recordedAt: new Date(inquiry.recorded_at).toISOString() }, mapping), firstDelivery: !lead.welcome_triggered_at };
   let externalId = lead.crm_contact_id;
 
   // Reconcile before retrying a call that may have written (R03).
@@ -93,6 +93,7 @@ async function runJob(job: Job): Promise<{ status: string; code?: string }> {
   if (adapter.capabilities.tags && input.tags.length) await adapter.applyTags(externalId, input.tags); // best effort; contact is already saved
   // The welcome automation fires once, on first capture, behind the inquiry permission gate (R07, C10).
   let welcome = lead.welcome_triggered_at;
+  if (!welcome && adapter.capabilities.welcomeOnUpsert) welcome = new Date().toISOString(); // requested inside the upsert above
   if (!welcome && adapter.capabilities.workflows) {
     const w = await adapter.triggerWorkflow(externalId, mapping.workflow);
     if (w.ok) welcome = new Date().toISOString();

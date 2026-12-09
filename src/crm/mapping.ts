@@ -1,10 +1,12 @@
 import { FIELD_LABELS, INTENT_LABELS } from "../core/replies";
 import type { CrmContactInput } from "./types";
+import type { UtilmoSettings } from "./utilmo";
 
 export interface CrmMapping {
   customFields: Partial<Record<string, string>>;   // internal field → provider custom field key
   tagPrefix: string;
   workflow: string;
+  utilmo?: UtilmoSettings;
 }
 export const DEFAULT_MAPPING: CrmMapping = {
   customFields: { area: "city", sell_location: "address", property_type: "property_type", budget: "budget", timeline: "timeline", preapproval: "preapproval", must_sell_first: "property_to_sell", listing_ref: "listing_reference", first_time: "first_time_buyer", invest_goal: "investment_goal", commercial_use: "commercial_use", occupancy: "occupancy" },
@@ -30,6 +32,7 @@ export function toCrmInput(lead: LeadForCrm, consent: CrmContactInput["consent"]
   return {
     name: lead.name, email: lead.normalized_email, phone: lead.normalized_phone, language: lead.language, tags, customFields,
     note: lead.summary, source: "Utilmo AI", sourceUrl: sanitizeUrl(lead.source_path), consent,
+    intents: lead.intents.filter((i) => i !== "general"), project: Object.fromEntries(Object.entries(lead.project_json).filter(([k]) => !k.endsWith("_verified"))),
   };
 }
 

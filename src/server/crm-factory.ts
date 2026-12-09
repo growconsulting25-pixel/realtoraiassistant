@@ -1,5 +1,5 @@
 import { MockCrmAdapter, type MockRecord, type MockStore } from "../crm/mock";
-import { UtilmoCrmAdapter } from "../crm/utilmo";
+import { parseWebhookToken, UtilmoCrmAdapter, type UtilmoSettings } from "../crm/utilmo";
 import type { CrmAdapter } from "../crm/types";
 import { decrypt } from "./crypto";
 import { service } from "./db";
@@ -21,10 +21,10 @@ export class DbMockStore implements MockStore {
 let mockStore: MockStore = new DbMockStore();
 export function setMockStore(s: MockStore) { mockStore = s; }
 
-export function createAdapter(integration: { provider: string; encrypted_secret: string | null }): CrmAdapter | null {
+export function createAdapter(integration: { provider: string; encrypted_secret: string | null; mapping_json?: { utilmo?: UtilmoSettings } | null }): CrmAdapter | null {
   if (!integration.encrypted_secret) return null;
   const secretValue = decrypt(integration.encrypted_secret);
   if (integration.provider === "mock") return new MockCrmAdapter(secretValue, mockStore);
-  if (integration.provider === "utilmo") return new UtilmoCrmAdapter();
+  if (integration.provider === "utilmo") { const t = parseWebhookToken(secretValue); return t ? new UtilmoCrmAdapter(t, integration.mapping_json?.utilmo ?? {}) : null; }
   return null;
 }

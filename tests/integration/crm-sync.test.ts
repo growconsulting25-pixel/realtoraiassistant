@@ -163,3 +163,27 @@ describe("tenant isolation and security (S01, S05, S07)", () => {
     expect(s.ui[0]).toMatchObject({ type: "contact_alternative" });
   });
 });
+
+describe("Utilmo webhook connector end to end", () => {
+  it("lead is delivered once with the documented fields; welcome automation only on the first delivery", async () => {
+    const { setUtilmoFetch } = await import("../../src/crm/utilmo");
+    const { encrypt } = await import("../../src/server/crypto");
+    const posts: URLSearchParams[] = [];
+    setUtilmoFetch(async (_u, init) => { posts.push(new URLSearchParams(String(init.body))); return { status: 200, text: async () => posts.length === 1 ? "Lead Created: 555" : "Lead already exists: 555", headers: { get: () => null } }; });
+    try {
+      const t = await tenant({ mockCrmSecret: undefined });
+      await withTenant(t.tenantId, (tx) => tx.query(`INSERT INTO integrations (tenant_id, provider, encrypted_secret, secret_hint, mapping_json, status) VALUES ($1,'utilmo',$2,'oken',$3,'untested')`,
+        [t.tenantId, encrypt("ndP0mVbBTestTok3n"), JSON.stringify({ utilmo: { actionPlan: "42" } })]));
+      const { v, lead } = await capture(t.publicId, "Lea Roy", "lea@example.com", null);
+      expect(lead).toBeTruthy();
+      const row = (await q(`SELECT crm_contact_id, sync_status, welcome_triggered_at FROM leads WHERE id=$1`, [lead.id]))[0];
+      expect(row).toMatchObject({ crm_contact_id: "utilmo:555", sync_status: "synced" });
+      expect(row.welcome_triggered_at).not.toBeNull();
+      expect(Object.fromEntries(posts[0])).toMatchObject({ fname: "Lea", lname: "Roy", email: "lea@example.com", action_plan: "42", status: "1" });
+      await v.say("Je veux aussi acheter un condo à Laval");
+      await processOutbox({ tenantId: t.tenantId });
+      expect(posts.length).toBeGreaterThanOrEqual(2);
+      expect(posts[posts.length - 1].has("action_plan")).toBe(false); // no second welcome
+    } finally { setUtilmoFetch(null); }
+  });
+});

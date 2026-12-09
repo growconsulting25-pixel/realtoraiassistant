@@ -4,6 +4,7 @@ import { z } from "zod";
 import { looksLikeInjection } from "../core/safety";
 import { INTENTS } from "../core/types";
 import { DEFAULT_MAPPING } from "../crm/mapping";
+import { parseWebhookToken } from "../crm/utilmo";
 import { createAdapter } from "./crm-factory";
 import { invalidateAssistants, loadAssistantForTenant } from "./assistants";
 import { audit } from "./audit";
@@ -237,19 +238,29 @@ const MAP_KEY = z.string().regex(/^[A-Za-z0-9_.-]{1,64}$/);
 const IntegrationPut = z.object({
   provider: z.enum(["mock", "utilmo"]),
   secret: z.string().min(8).max(500).optional(),               // write-only
-  mapping: z.object({ customFields: z.record(z.enum(["area", "sell_location", "property_type", "budget", "timeline", "preapproval", "must_sell_first", "listing_ref", "bedrooms", "visit_timing", "first_time", "financing_profile", "invest_goal", "commercial_use", "occupancy", "listed_elsewhere"]), MAP_KEY).optional(), tagPrefix: MAP_KEY.optional(), workflow: MAP_KEY.optional() }).optional(),
+  mapping: z.object({ utilmo: z.object({ actionPlan: z.string().regex(/^(\d+(,\d+)*)?$/).max(200).optional(), funnelId: z.string().regex(/^\d*$/).max(20).optional(),
+      smsFunnelId: z.string().regex(/^\d*$/).max(20).optional(), notify: z.boolean().optional(), source: z.string().max(60).regex(/^[\p{L}\d .,'_-]*$/u).optional(),
+      types: z.partialRecord(z.enum(["buyer", "seller", "investor", "valuation", "visit", "rental", "handover"]), z.string().max(40).regex(/^[\p{L}\d _-]*$/u)).optional() }).strict().optional(),
+    customFields: z.partialRecord(z.enum(["area", "sell_location", "property_type", "budget", "timeline", "preapproval", "must_sell_first", "listing_ref", "bedrooms", "visit_timing", "first_time", "financing_profile", "invest_goal", "commercial_use", "occupancy", "listed_elsewhere"]), MAP_KEY).optional(), tagPrefix: MAP_KEY.optional(), workflow: MAP_KEY.optional() }).optional(),
   enabled: z.boolean().optional(),
 }).strict();
 
 async function getIntegration(_r: Request, _a: TenantAccess, tx: Queryable) {
   const i = await one<Record<string, unknown>>(tx, `SELECT provider, secret_hint, mapping_json, status, last_test_at, last_error_code, updated_at FROM integrations`);
   return { integration: i ? { ...i, secret: i.secret_hint ? `••••${i.secret_hint}` : null, secret_hint: undefined } : null, defaults: DEFAULT_MAPPING,
-    providers: [{ id: "mock", label: "Mock CRM (sandbox)", available: true }, { id: "utilmo", label: "Utilmo CRM", available: false, note: "Awaiting API documentation and sandbox credentials" }] };
+    providers: [{ id: "mock", label: "Mock CRM (sandbox)", available: true }, { id: "utilmo", label: "Utilmo CRM (webhook)", available: true }] };
 }
 async function putIntegration(req: Request, a: TenantAccess, tx: Queryable) {
   const b = IntegrationPut.parse(await readJson(req));
+  let secretValue = b.secret;
+  if (secretValue && b.provider === "utilmo") {
+    // Utilmo: the webhook URL from Profile → Internal webhook (only app.utilmo.com accepted); its token is stored encrypted.
+    const t = parseWebhookToken(secretValue);
+    if (!t) throw new HttpError(400, "invalid_webhook_url", "Paste the webhook URL shown in Utilmo (https://app.utilmo.com/webhook/…).");
+    secretValue = t;
+  }
   const cur = await one<{ id: string }>(tx, `SELECT id FROM integrations`);
-  const enc = b.secret ? encrypt(b.secret) : null, hint = b.secret ? b.secret.slice(-4) : null;
+  const enc = secretValue ? encrypt(secretValue) : null, hint = secretValue ? secretValue.slice(-4) : null;
   const status = b.enabled === false ? "disabled" : "untested";
   if (cur) await tx.query(`UPDATE integrations SET provider=$1, encrypted_secret=coalesce($2, encrypted_secret), secret_hint=coalesce($3, secret_hint), mapping_json=coalesce($4, mapping_json), status=$5, last_error_code=NULL, updated_at=now()`, [b.provider, enc, hint, b.mapping ? JSON.stringify(b.mapping) : null, status]);
   else await tx.query(`INSERT INTO integrations (tenant_id, provider, encrypted_secret, secret_hint, mapping_json, status) VALUES ($1,$2,$3,$4,$5,$6)`, [a.tenantId, b.provider, enc, hint, JSON.stringify(b.mapping ?? {}), status]);
