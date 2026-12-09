@@ -5,7 +5,7 @@ Une seule application Node.js + PostgreSQL 16 + Caddy (HTTPS automatique), avec 
 ## Ce qu'il faut
 - Un VPS Linux (Ubuntu 22.04/24.04 ou Debian 12), **2 Go de RAM minimum**, 20 Go de disque.
 - **Docker** et **Docker Compose** (`docker compose version`).
-- Un **nom de domaine** pour la plateforme, par ex. `assistant.utilmo.com`, avec un enregistrement DNS **A** vers l'IP du VPS.
+- Un **nom de domaine** pour la plateforme, ici **`aiassistant.utilmo.com`**, avec un enregistrement DNS **A** vers l'IP du VPS.
 - Ports **80 et 443** ouverts (pare-feu du VPS et du fournisseur).
 - Pour le mode « IA intelligente » : une **clé API Anthropic** (console.anthropic.com). Sur un VPS il n'y a pas la passerelle IA de Netlify. Sans clé, tout fonctionne en mode « Guidé ».
 
