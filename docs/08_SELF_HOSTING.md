@@ -9,7 +9,13 @@ Une seule application Node.js + PostgreSQL 16 + Caddy (HTTPS automatique), avec 
 - Ports **80 et 443** ouverts (pare-feu du VPS et du fournisseur).
 - Pour le mode « IA intelligente » : une **clé API Anthropic** (console.anthropic.com). Sur un VPS il n'y a pas la passerelle IA de Netlify. Sans clé, tout fonctionne en mode « Guidé ».
 
-## Installation (première fois)
+## Installation rapide (recommandée)
+```bash
+sudo ./install.sh            # domaine par défaut : aiassistant.utilmo.com
+```
+Le script installe Docker si besoin, génère le `.env` avec des secrets aléatoires, détecte un serveur web existant (mode `docker-compose.existing-proxy.yml`, application sur 127.0.0.1), démarre tout, programme la sauvegarde quotidienne et affiche le code de configuration. Mises à jour : `sudo ./update.sh`. Après création du premier compte : `sudo ./update.sh --finish-setup`.
+
+## Installation manuelle (première fois)
 ```bash
 git clone -b claude/sleepy-bell-nmx268 https://github.com/growconsulting25-pixel/realtoraiassistant.git
 cd realtoraiassistant

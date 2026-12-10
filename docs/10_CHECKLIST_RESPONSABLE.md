@@ -6,12 +6,12 @@ L'équipe technique s'occupe du serveur (leur guide : `09_GUIDE_EQUIPE_TECHNIQUE
 - [ ] J'envoie à l'équipe l'archive `utilmo-assistant-immobilier.zip` (ou l'accès GitHub) et le guide `09_GUIDE_EQUIPE_TECHNIQUE.md`.
 - [ ] Je décide pour l'IA :
   - **Guidé seulement** (aucun coût) : rien à faire ;
-  - **Intelligent** : je crée une clé API sur console.anthropic.com, avec une limite de dépenses mensuelle, et je la remets **directement** à l'équipe pour le `.env`. Jamais dans un clavardage.
+  - **Intelligent** : je crée une clé API sur console.anthropic.com, avec une limite de dépenses mensuelle, et je la remets **directement** à l'équipe (elle va dans le fichier `.env`, puis `sudo ./update.sh`). Jamais dans un clavardage.
 - [ ] Je révoque la clé API Utilmo que j'ai collée dans une conversation (`api-tokens.php`).
 
 ## Le jour J (quand l'équipe me confirme que c'est en ligne)
-- [ ] J'ouvre https://aiassistant.utilmo.com/app/ et j'entre le `SETUP_TOKEN` reçu de l'équipe, mon courriel et un mot de passe. Ça crée mon compte administrateur et la démo Utilmo.
-- [ ] Je confirme à l'équipe qu'ils peuvent retirer le `SETUP_TOKEN`.
+- [ ] J'ouvre https://aiassistant.utilmo.com/app/ et j'entre le code de configuration reçu de l'équipe, mon courriel et un mot de passe. Ça crée mon compte administrateur et la démo Utilmo.
+- [ ] Je fais signe à l'équipe pour qu'ils lancent `sudo ./update.sh --finish-setup`.
 - [ ] Je vérifie la démo : https://aiassistant.utilmo.com/demo, avec une conversation complète.
 - [ ] Si j'ai choisi l'IA : Apparence → Intelligence → « Tester l'IA ».
 
@@ -34,4 +34,4 @@ L'équipe technique s'occupe du serveur (leur guide : `09_GUIDE_EQUIPE_TECHNIQUE
 7. Je fais une conversation test sur son site (fenêtre privée, vrai courriel) et je vérifie que le lead arrive dans Utilmo.
 
 ## Mises à jour
-Quand le bot est modifié, je préviens l'équipe : ils relancent `git pull` puis `docker compose up -d --build`. Les accès au VPS, les mots de passe et les sauvegardes restent chez eux.
+Quand le bot est modifié, je préviens l'équipe : ils lancent `sudo ./update.sh`. Les accès au VPS, les mots de passe et les sauvegardes restent chez eux.
