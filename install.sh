@@ -56,6 +56,8 @@ if [ -z "$COMPOSE" ]; then
   fi
 fi
 grep -q '^COMPOSE_MODE=' .env && sed -i "s|^COMPOSE_MODE=.*|COMPOSE_MODE=${COMPOSE}|" .env || echo "COMPOSE_MODE=${COMPOSE}" >> .env
+# Docker Compose reads COMPOSE_FILE from .env: plain "docker compose logs app" then works in both modes.
+grep -q '^COMPOSE_FILE=' .env && sed -i "s|^COMPOSE_FILE=.*|COMPOSE_FILE=${COMPOSE}|" .env || echo "COMPOSE_FILE=${COMPOSE}" >> .env
 
 if [ "$DRY_RUN" = "1" ]; then say "DRY_RUN : configuration prête, mode ${COMPOSE}."; exit 0; fi
 
