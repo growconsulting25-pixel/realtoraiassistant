@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Secteurs prioritaires à Montréal</title>
-<meta name="claude:search" content="Étude de marché immobilier sur l'île de Montréal pour une courtière francophone du segment haut-moyen de gamme. Classe douze secteurs selon l'adéquation avec la clientèle, la concurrence et la liquidité, avec un graphique à bulles, un tableau de prix 2026 et un plan d'action. Ressemble à un rapport d'analyse de territoire ou de prospection immobilière.">
+<meta name="claude:search" content="Étude de marché immobilier sur l'île de Montréal pour une courtière RE/MAX bilingue, surtout francophone, du segment haut-moyen de gamme. Résume son profil, classe treize secteurs selon l'adéquation avec sa clientèle, la concurrence, la liquidité et la proximité de sa base, avec un graphique à bulles, un tableau de prix 2026 et un plan d'action. Ressemble à un rapport d'analyse de territoire ou de prospection immobilière.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet">
 <style>
@@ -12,13 +12,13 @@
    IDEA: une fiche d'évaluation de secteurs, comme un cahier de prospection de courtier.
    PICTURE: graphique à bulles adéquation × concurrence, taille = liquidité.
    COLOUR and TYPE: blanc, encre, bleu outremer en accent, gris pierre en appui; Archivo + Newsreader.
-   LAYOUT: verdict + graphique en tête, puis classement, fiches, tableau de prix, plan, limites. */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1420);--ink:light-dark(#121826,#e9edf5);--mut:light-dark(#5b6475,#9aa4b6);--line:light-dark(#e3e6ec,#263045);--acc:light-dark(#2f4bff,#8fa2ff);--sup:light-dark(#efeae3,#1b2232);--hi:light-dark(#2f4bff,#8fa2ff);--mid:light-dark(#8b93a6,#6d7891);--lo:light-dark(#c8ccd6,#3a4458)}
+   LAYOUT: verdict + graphique en tête, profil, classement, fiches, prix, plan, limites. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1420);--ink:light-dark(#121826,#e9edf5);--mut:light-dark(#5b6475,#9aa4b6);--line:light-dark(#e3e6ec,#263045);--acc:light-dark(#2f4bff,#8fa2ff);--sup:light-dark(#efeae3,#1b2232);--mid:light-dark(#8b93a6,#6d7891)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Newsreader,Georgia,serif;overflow-x:clip}
-h1,h2,h3,.lab,nav,table,.k{font-family:Archivo,system-ui,sans-serif}
-h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:800;margin:0 0 14px;text-wrap:balance;max-width:18ch}
+h1,h2,h3,.lab,nav,table,.k,.tag{font-family:Archivo,system-ui,sans-serif}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:0 0 14px;text-wrap:balance;max-width:20ch}
 h2{font-size:28px;line-height:1.15;margin:0 0 14px;text-wrap:balance}
 h3{font-size:19px;margin:0 0 6px}
 .band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
@@ -30,30 +30,33 @@ h3{font-size:19px;margin:0 0 6px}
 .k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0}
 .k div{border-top:2px solid var(--ink);padding-top:8px}
 .k b{display:block;font-size:26px;white-space:nowrap}.k span{font-size:13px;color:var(--mut);line-height:1.3;display:block}
-.fig{position:relative;min-height:460px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig{position:relative;min-height:470px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 nav.scroll{display:flex;gap:18px;overflow-x:auto;font-size:14px;padding:12px max(5vw,16px);border-block:1px solid var(--line);white-space:nowrap}
 nav a{color:var(--ink);text-decoration:none;flex:none}nav a:hover{color:var(--acc)}
 @media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:2}}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
+.facts{margin:0;display:grid;grid-template-columns:9em minmax(0,1fr);gap:8px 16px;font-size:16px}
+.facts dt{font-family:Archivo,sans-serif;font-size:14px;color:var(--mut)}.facts dd{margin:0}
 .rank{display:grid;gap:6px}
 .row{display:grid;grid-template-columns:2em minmax(0,13em) minmax(0,1fr) 3em;gap:12px;align-items:center;font-family:Archivo,sans-serif;font-size:15px}
 .bar{height:14px;background:var(--line);border-radius:2px;overflow:hidden}.bar i{display:block;height:100%;background:var(--mid)}
 .row.top .bar i{background:var(--acc)}.row b{text-align:right}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:28px}
-.card p{margin:6px 0}.tag{font-family:Archivo,sans-serif;font-size:13px;color:var(--acc);font-weight:600}
+.card p{margin:6px 0}.tag{font-size:13px;color:var(--acc);font-weight:600}
 table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{font-weight:600;border-bottom:2px solid var(--ink)}td.n{text-align:right;white-space:nowrap}
 ol li,ul li{margin-bottom:8px}a{color:var(--acc)}
 .scroll{overflow-x:auto}html{scroll-padding-top:72px}
-@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.fig{min-height:380px}}
-@media(max-width:600px){.row{grid-template-columns:1.6em minmax(0,1fr) 2.6em}.row .bar{grid-column:2/4}.k b{font-size:21px}
+@media(max-width:860px){.hero,.two{grid-template-columns:minmax(0,1fr)}.fig{min-height:390px}}
+@media(max-width:600px){.row{grid-template-columns:1.6em minmax(0,1fr) 2.6em}.row .bar{grid-column:2/4}.k b{font-size:21px}.facts{grid-template-columns:minmax(0,1fr)}.facts dd{margin-bottom:8px}
 table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
 <header class="band"><div class="wrap hero">
 <div>
-<p class="mut">Étude de marché · Perline Parienté, courtière · décembre 2026</p>
-<h1>Le meilleur territoire n'est pas Westmount : c'est l'axe Ahuntsic–Villeray–Rosemont</h1>
-<p class="lead">Pour une courtière francophone du haut-moyen de gamme (environ 800 k$ à 1,6 M$), les secteurs où la clientèle lui ressemble le plus et où la concurrence est la moins installée forment une bande continue au nord du Plateau. Outremont sert de vitrine de prestige; Westmount est le moins bon choix.</p>
+<p class="mut">Étude de marché · Perline Parienté, courtière RE/MAX Action · décembre 2026</p>
+<h1>Partir de Westmount vers le Sud-Ouest et Verdun, puis conquérir l'axe francophone du nord</h1>
+<p class="lead">Perline travaille depuis un bureau de Westmount, dans un territoire anglophone où ses propres collègues dominent. Ses meilleures occasions sont francophones et en haut-moyen de gamme : le Sud-Ouest et Verdun, à côté de sa base, puis Ahuntsic et Rosemont. Son créneau, les propriétés qui tardent à se vendre, tombe à point : le marché déborde d'inventaire.</p>
 <div class="k">
 <div><b>−16,6 %</b><span>ventes RMR, nov. 2026 vs nov. 2025</span></div>
 <div><b>+23,5 %</b><span>inventaire à vendre (21 954 propriétés)</span></div>
@@ -62,28 +65,51 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <p class="mut">Sources : APCIQ via La Presse canadienne (4 déc. 2026); Équipe PLS d'après Centris (sept. 2026).</p>
 </div>
 <div>
-<div class="fig" id="fig"><svg id="s" role="img" aria-label="Graphique : adéquation avec la clientèle de Perline selon l'intensité de la concurrence, par secteur"></svg></div>
-<p class="mut">Axe horizontal : concurrence (gauche = peu saturé). Axe vertical : adéquation clientèle (prix haut-moyen + francophonie). Taille : liquidité et élan des prix. Notes de 1 à 5, jugement de l'analyste à partir des données ci-dessous. En haut à gauche = meilleures occasions.</p>
+<div class="fig"><svg id="s" role="img" aria-label="Graphique : adéquation avec la clientèle de Perline selon l'intensité de la concurrence, par secteur"></svg></div>
+<p class="mut">Horizontal : concurrence (gauche = peu saturé). Vertical : adéquation clientèle (prix haut-moyen + francophonie). Taille : liquidité. Bleu : territoire recommandé. Notes de 1 à 5, jugement de l'analyste à partir des données ci-dessous.</p>
 </div>
 </div></header>
 
-<nav class="scroll"><a href="#classement">Classement</a><a href="#methode">Méthode</a><a href="#secteurs">Fiches secteurs</a><a href="#prix">Prix 2026</a><a href="#contexte">Contexte de marché</a><a href="#plan">Plan d'action</a><a href="#limites">Limites</a></nav>
+<nav class="scroll"><a href="#profil">Profil de Perline</a><a href="#classement">Classement</a><a href="#methode">Méthode</a><a href="#secteurs">Fiches secteurs</a><a href="#prix">Prix 2026</a><a href="#contexte">Contexte</a><a href="#plan">Plan d'action</a><a href="#limites">Limites</a></nav>
+
+<section class="band alt" id="profil"><div class="wrap two">
+<div>
+<h2>Ce que montrent son site et ses fiches publiques</h2>
+<dl class="facts">
+<dt>Agence</dt><dd>RE/MAX Action, bureau du 1225, avenue Greene, Westmount. Une ancienne fiche la plaçait chez Century 21 Vision, avenue Monkland (NDG).</dd>
+<dt>Titre</dt><dd>Courtière immobilière résidentielle et commerciale; accompagne aussi des projets d'investissement.</dd>
+<dt>Spécialité affichée</dt><dd>Les propriétés qui tardent à se vendre : analyse du prix, de la présentation, de la mise en marché et des propriétés concurrentes, puis une nouvelle stratégie. Une page entière de son site y est consacrée.</dd>
+<dt>Prospection</dt><dd>Sollicitation téléphonique, porte-à-porte et publicité sur les réseaux sociaux; service 7 jours sur 7; page web dédiée à chaque inscription.</dd>
+<dt>Territoire déclaré</dt><dd>Westmount, centre-ville, Saint-Henri, Pointe-Saint-Charles, NDG, Côte-Saint-Luc, Montréal-Ouest, Hampstead (fiche RE/MAX Action).</dd>
+<dt>Inscriptions vues</dt><dd>Bungalow à Rivière-des-Prairies (≈ 758 k$), condo à Côte-Saint-Luc (≈ 719 k$), condo à Saint-Laurent (≈ 410 k$), locations à Ville-Marie, une vente rue des Bassins (Griffintown).</dd>
+<dt>Langues</dt><dd>Site bilingue, rédigé d'abord en français.</dd>
+</dl>
+</div>
+<div>
+<h2>Ce que ça change à l'analyse</h2>
+<p><b>Un écart entre son territoire déclaré et sa force.</b> Son territoire officiel est l'ouest anglophone (Westmount, Hampstead, Côte-Saint-Luc, NDG), là où RE/MAX Action Westmount compte déjà des courtiers de luxe très établis. Une courtière surtout francophone y joue à l'extérieur, contre ses propres collègues.</p>
+<p><b>Ses transactions sont dispersées</b>, de Rivière-des-Prairies à Saint-Laurent. Concentrer l'effort sur deux pôles lui donnerait de la notoriété locale et des références.</p>
+<p><b>Son créneau est un atout rare.</b> Avec 23,5 % d'inventaire de plus et 16,6 % de ventes de moins, les inscriptions échues et les propriétés qui stagnent se multiplient. Peu de courtiers en font une offre structurée.</p>
+<p><b>La proximité compte.</b> Le Sud-Ouest et Verdun sont à dix minutes de son bureau, francophones et en plein dans sa gamme : c'est pourquoi un quatrième critère, la proximité de sa base, s'ajoute au score.</p>
+</div>
+</div></section>
 
 <section class="band" id="classement"><div class="wrap">
-<h2>Classement des 12 secteurs évalués</h2>
-<p class="mut">Score d'opportunité sur 100. En bleu : le territoire recommandé.</p>
+<h2>Classement des 13 secteurs évalués</h2>
+<p class="mut">Score d'opportunité sur 100. En bleu : les deux pôles recommandés.</p>
 <div class="rank" id="rank"></div>
 </div></section>
 
 <section class="band alt" id="methode"><div class="wrap">
 <h2>Comment le score est construit</h2>
-<p>Chaque secteur reçoit trois notes de 1 à 5, puis une pondération :</p>
+<p>Chaque secteur reçoit quatre notes de 1 à 5, puis une pondération :</p>
 <ul>
-<li><b>Adéquation clientèle, 40 %.</b> Le prix typique tombe-t-il dans le haut-moyen de gamme (environ 800 k$ à 1,6 M$)? La clientèle est-elle majoritairement francophone, pour qu'un service surtout en français soit un avantage plutôt qu'un frein?</li>
-<li><b>Faible concurrence, 30 %.</b> Présence d'agences et d'équipes de luxe établies qui dominent les inscriptions (Royal LePage Tendance Outremont, RE/MAX Action Westmount, Sutton Ville Mont-Royal, The Agency, etc.). Moins elles sont installées, plus la note est haute.</li>
-<li><b>Liquidité et élan, 30 %.</b> Nombre de transactions par année et tendance des prix. Un beau secteur où il se vend dix maisons par an ne nourrit pas une pratique.</li>
+<li><b>Adéquation clientèle, 35 %.</b> Prix typique dans le haut-moyen de gamme (environ 800 k$ à 1,6 M$, ou copropriétés de 550 k$ et plus) et clientèle majoritairement francophone.</li>
+<li><b>Faible concurrence, 25 %.</b> Présence d'agences et d'équipes établies qui dominent les inscriptions (RE/MAX Action Westmount, Royal LePage Tendance Outremont, Sutton Ville Mont-Royal, The Agency, etc.).</li>
+<li><b>Liquidité, 25 %.</b> Nombre de transactions et tendance des prix.</li>
+<li><b>Proximité de sa base, 15 %.</b> Distance de son bureau de Westmount et des secteurs où elle a déjà des inscriptions ou des clients.</li>
 </ul>
-<p class="mut">Formule : 40 × adéquation/5 + 30 × (5 − concurrence)/4 + 30 × liquidité/5.</p>
+<p class="mut">Formule : 35 × adéquation/5 + 25 × (5 − concurrence)/4 + 25 × liquidité/5 + 15 × proximité/5.</p>
 </div></section>
 
 <section class="band" id="secteurs"><div class="wrap">
@@ -98,53 +124,55 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 </div></section>
 
 <section class="band" id="contexte"><div class="wrap">
-<h2>Le marché bascule vers les acheteurs, ce qui avantage la courtière d'inscription</h2>
-<p>Dans la RMR, les ventes ont reculé de 16,6 % en novembre 2026 (2 939 transactions contre 3 523), alors que les nouvelles inscriptions ont monté de 12,6 % et l'inventaire de 23,5 %. Les prix tiennent : unifamiliale 640 000 $ (−1,6 %), copropriété 430 000 $ (+1,2 %), plex 870 000 $ (+1,7 %). L'APCIQ décrit un marché qui s'assouplit.</p>
-<p>Deux conséquences pour Perline. D'abord, les vendeurs ont besoin d'un vrai courtier : mise en marché, prix juste, négociation. C'est le moment de gagner des inscriptions plutôt que de courir les acheteurs. Ensuite, le très haut de gamme (plus de 2 M$) a ralenti selon RE/MAX et Royal LePage, tandis que la demande sous 1 M$ et juste au-dessus reste plus solide. Le haut-moyen de gamme est la tranche la plus résiliente.</p>
+<h2>Le marché bascule vers les acheteurs, exactement là où Perline est forte</h2>
+<p>Dans la RMR, les ventes ont reculé de 16,6 % en novembre 2026 (2 939 transactions contre 3 523), alors que les nouvelles inscriptions ont monté de 12,6 % et l'inventaire de 23,5 %. Les prix tiennent : unifamiliale 640 000 $ (−1,6 %), copropriété 430 000 $ (+1,2 %), plex 870 000 $ (+1,7 %). L'inventaire de plex a monté de 25 % dans la RMR, et les inscriptions de copropriétés de 17 % à Verdun.</p>
+<p>Trois conséquences. Les vendeurs ont besoin d'une vraie stratégie de mise en marché, donc c'est le moment de gagner des inscriptions. Les inscriptions qui expirent sans vente deviennent la source de clients la plus abondante, et c'est la spécialité déclarée de Perline. Enfin, le très haut de gamme (plus de 2 M$) a ralenti selon RE/MAX et Royal LePage : le haut-moyen de gamme reste la tranche la plus solide.</p>
 </div></section>
 
 <section class="band alt" id="plan"><div class="wrap">
 <h2>Plan d'action sur 12 mois</h2>
 <ol>
-<li><b>Choisir un territoire principal continu :</b> Ahuntsic (est et bord de l'eau, Sault-au-Récollet), Villeray ouest (parc Jarry) et Rosemont (Vieux-Rosemont, Petite-Patrie, parc Molson). Un seul trajet, une seule clientèle francophone de familles et de professionnels, trois gammes de prix qui se répondent (premier achat à Villeray, montée en gamme vers Ahuntsic et Rosemont).</li>
-<li><b>Viser les propriétaires de longue date</b> à Ahuntsic : cottages et bungalows achetés il y a 25 ans ou plus, successions, retraités qui réduisent. C'est là que se trouvent les inscriptions de 900 k$ à 1,4 M$.</li>
-<li><b>Cibler les propriétaires de plex</b> à Rosemont et sur le Plateau (plex médian autour de 950 k$ à 1,2 M$) : l'inventaire de plex a monté de 25 % dans la RMR, ces vendeurs ont besoin d'une stratégie de prix.</li>
-<li><b>Garder Outremont comme vitrine</b> : une ou deux inscriptions par année y suffisent pour l'image de marque. Ne pas y engager l'essentiel du budget de prospection.</li>
-<li><b>Deuxième pôle :</b> Île-des-Sœurs et Verdun bord de l'eau, où les maisons ont pris environ 18 % sur un an et où l'offre est rare.</li>
-<li><b>Contenu en français par micro-quartier</b> : rapport de marché trimestriel par secteur (prix, délais, ventes récentes), envoyé aux propriétaires du territoire. Peu de concurrents le font avec rigueur en dehors des quartiers prestige.</li>
-<li><b>Mesurer</b> chaque trimestre : part des inscriptions de Perline dans chaque secteur, nombre d'évaluations demandées, coût par inscription obtenue.</li>
+<li><b>Pôle sud, dès maintenant :</b> Sud-Ouest (Saint-Henri, Pointe-Saint-Charles, Petite-Bourgogne, Griffintown), Verdun et Île-des-Sœurs. Proche de son bureau, francophone, plein de copropriétés et de plex de 550 k$ à 1,3 M$, et Griffintown est déjà dans son historique.</li>
+<li><b>Programme « inscriptions échues » :</b> chaque semaine, repérer dans Centris les inscriptions expirées ou retirées de ces secteurs, puis appeler ou rendre visite avec une analyse gratuite « pourquoi ça n'a pas vendu ». Les copropriétés de Griffintown, du centre-ville et de Verdun, où l'offre gonfle, sont les cibles les plus nombreuses.</li>
+<li><b>Pôle nord, en croissance :</b> Ahuntsic (est et bord de l'eau), Rosemont et Villeray ouest. C'est la clientèle la plus francophone de sa gamme et la moins disputée par les équipes de luxe; viser les propriétaires de longue date et les propriétaires de plex.</li>
+<li><b>Garder Westmount, NDG et Côte-Saint-Luc par le réseau</b> (références, clientèle actuelle) sans y concentrer la prospection : la concurrence y est la plus forte, y compris dans sa propre agence.</li>
+<li><b>Outremont comme vitrine</b> : une ou deux inscriptions par année suffisent pour l'image.</li>
+<li><b>Contenu en français par micro-quartier</b> : rapport trimestriel des prix et des délais, et des études de cas « vendue après X jours sans résultat » avec son repositionnement. Ces preuves alimentent sa page « Ventes qui tardent ».</li>
+<li><b>Site web :</b> sa page Propriétés ne montre aucune inscription au moment de la lecture, et l'accueil contient encore une section d'équipe fictive (« Jane Doe, Nina Smith… »). À corriger avant toute campagne.</li>
+<li><b>Mesurer chaque trimestre :</b> inscriptions obtenues par pôle, taux de conversion des inscriptions échues contactées, délai moyen de ses ventes contre la médiane du secteur.</li>
 </ol>
 </div></section>
 
 <section class="band" id="limites"><div class="wrap">
 <h2>Limites de cette étude</h2>
 <ul>
-<li>Le site perlinepariente.com n'était pas accessible depuis l'outil de recherche. Le profil (haut-moyen de gamme, surtout francophone) vient de la demande; ses ventes passées n'ont pas été analysées.</li>
-<li>Les prix par secteur proviennent surtout de sites de courtiers qui compilent Centris. Les médianes trimestrielles varient beaucoup quand il y a peu de ventes (Île-des-Sœurs, Outremont).</li>
-<li>Les notes de concurrence sont qualitatives : aucune source publique ne donne les parts de marché par agence et par quartier. Une extraction Centris des inscripteurs vendus sur 12 mois par secteur permettrait de les chiffrer.</li>
-<li>Données linguistiques : langue anglaise maternelle ≈ 55 % à Westmount et ≈ 23 % à Ville Mont-Royal (OQLF, recensement 2021); français seul parlé à la maison ≈ 28 % dans Côte-des-Neiges–NDG, ≈ 51 % dans Villeray–Saint-Michel–Parc-Extension et ≈ 78 % dans Mercier–Hochelaga-Maisonneuve (Ville de Montréal, profils 2021). Pour les autres secteurs, l'estimation est qualitative.</li>
+<li>Profil tiré de son site (perlinepariente.com), de ses fiches RE/MAX Action, Centris et Realtor.ca, et de résultats de recherche. Ses volumes de ventes ne sont pas publics : un relevé Centris de ses transactions sur 3 ans préciserait ses secteurs réels.</li>
+<li>Les prix par secteur proviennent surtout de sites de courtiers qui compilent Centris. Aucune médiane publiée n'a été trouvée pour le Sud-Ouest : la note de ce secteur repose sur la médiane de l'île et sur sa réputation de marché actif.</li>
+<li>Les notes de concurrence et de proximité sont qualitatives : aucune source publique ne donne les parts de marché par agence et par quartier.</li>
+<li>Données linguistiques : langue maternelle anglaise ≈ 55 % à Westmount et ≈ 23 % à Ville Mont-Royal (OQLF, recensement 2021); français seul parlé à la maison ≈ 28 % dans Côte-des-Neiges–NDG, ≈ 51 % dans Villeray–Saint-Michel–Parc-Extension et ≈ 78 % dans Mercier–Hochelaga-Maisonneuve (Ville de Montréal, profils 2021). Ailleurs, l'estimation est qualitative.</li>
 </ul>
-<p class="mut">Sources consultées : APCIQ (communiqué nov. 2026, rapport T3 2026); Centris, statistiques Verdun/Île-des-Sœurs; equipelefrancois.ca (comparatif Outremont, Westmount, Ville Mont-Royal 2026; Verdun T2 2026); loaamanseur-remax.ca (Plateau, Ahuntsic, Verdun, plex par arrondissement); equipels.com (sept. 2026); courticonnect.ca (plex, oct. 2026); immontreally.com (Rosemont vs Villeray); OQLF, recensement 2021; Ville de Montréal, profils de districts 2021; RE/MAX et Royal LePage (segment de luxe).</p>
+<p class="mut">Sources : perlinepariente.com (accueil, À propos, Ventes qui tardent); fiche RE/MAX Action de Perline Parienté; Centris et Realtor.ca (profils); APCIQ (communiqué nov. 2026, rapport T3 2026); Centris, statistiques Verdun/Île-des-Sœurs et île de Montréal T2 2026; equipelefrancois.ca; loaamanseur-remax.ca; equipels.com; courticonnect.ca; immontreally.com; OQLF; Ville de Montréal; RE/MAX et Royal LePage (segment de luxe).</p>
 </div></section>
 
 <script>{
 const S=[
-{n:"Ahuntsic (est, bord de l'eau)",f:5,c:2,v:4,top:1,why:"Clientèle très francophone, familles et professionnels; médiane unifamiliale ≈ 926 k$ (+7 %), en plein dans la cible. Beaucoup de propriétaires de longue date, donc des inscriptions à venir. Peu d'équipes de luxe y concentrent leurs efforts.",risk:"Délai moyen ≈ 56 jours : il faut bien fixer le prix."},
-{n:"Rosemont–La Petite-Patrie",f:5,c:3,v:5,top:1,why:"Gros volume de transactions, clientèle jeune et francophone qui monte en gamme; unifamiliale ≈ 1,1 M$, plex ≈ 950 k$–1 M$, copropriété ≈ 560 k$. Couvre toute la gamme de Perline.",risk:"Ventes de plex en baisse de 24 % au T3 : marché plus négocié."},
-{n:"Villeray (ouest, parc Jarry)",f:4,c:2,v:3,top:1,why:"Francophone, en embourgeoisement, encore peu travaillé par les équipes haut de gamme. Unifamiliale ≈ 718 k$ avec délai ≈ 38 jours. Porte d'entrée des acheteurs qui reviendront ensuite à Ahuntsic ou Rosemont.",risk:"Prix plutôt moyen de gamme; les grandes maisons sont rares."},
-{n:"Verdun (bord de l'eau, Wellington)",f:4,c:3,v:4,why:"Francophone, recherché par les jeunes professionnels; copropriété ≈ 575 k$, maisons rares. Bon pôle secondaire, relié à l'Île-des-Sœurs.",risk:"Inscriptions de copropriétés en hausse de 17 % : concurrence de prix."},
-{n:"Plateau-Mont-Royal / Mile-End",f:4,c:4,v:5,why:"Très francophone et très liquide; plex ≈ 1,1 M$–1,2 M$, copropriété ≈ 600 k$, délais ≈ 39–47 jours. Excellent pour le volume.",risk:"Secteur très courtisé par de nombreux courtiers : difficile de s'y démarquer sans budget."},
-{n:"Île-des-Sœurs",f:4,c:3,v:3,why:"Maisons ≈ 1,23 M$–1,25 M$, environ +18 % sur un an; rareté qui favorise le vendeur. Clientèle aisée, majoritairement francophone.",risk:"Moins de dix ventes de maisons par trimestre : petit bassin."},
-{n:"Mercier-Est / Tétreaultville",f:2,c:1,v:3,why:"Environ 78 % de français seul à la maison, presque pas de concurrence haut de gamme.",risk:"Prix surtout moyen de gamme : en dehors de la cible principale."},
-{n:"Cartierville / Bois-de-Saraguay",f:3,c:2,v:2,why:"Grandes maisons au bord de la rivière des Prairies, à des prix haut-moyen.",risk:"Population plus allophone et peu de ventes."},
-{n:"Notre-Dame-de-Grâce",f:2,c:4,v:4,why:"Bon volume et prix dans la cible.",risk:"Français seul à la maison ≈ 28 % dans l'arrondissement : désavantage pour un service surtout en français."},
-{n:"Outremont",f:4,c:5,v:2,why:"Clientèle francophone d'élite; médiane ≈ 2,2 M$ (+6 %), offre la plus faible (≈ 5 mois d'inventaire). Excellente vitrine d'image.",risk:"Prix au-dessus du haut-moyen, très peu de ventes, territoire tenu par des agences installées."},
-{n:"Ville Mont-Royal",f:3,c:4,v:2,why:"Médiane ≈ 1,7 M$, délais en baisse; clientèle mixte (≈ 23 % de langue maternelle anglaise).",risk:"Prix en baisse de 3 % et agences locales bien établies."},
-{n:"Westmount",f:2,c:5,v:2,why:"Médiane ≈ 2,1 M$–2,3 M$; marché de luxe pur.",risk:"≈ 55 % de langue maternelle anglaise, prix stables, plus de 2 M$ en ralentissement et équipes anglophones dominantes : le moins bon choix pour Perline."}
-].map(d=>({...d,s:Math.round(40*d.f/5+30*(5-d.c)/4+30*d.v/5)})).sort((a,b)=>b.s-a.s);
+{n:"Sud-Ouest (Saint-Henri, Pointe-Saint-Charles, Griffintown)",f:4,c:3,v:5,p:5,top:1,why:"À côté de son bureau et déjà dans son territoire déclaré et son historique (rue des Bassins). Clientèle de jeunes professionnels, en bonne partie francophone; copropriétés haut de gamme et plex. Beaucoup de condos en stock : terrain idéal pour son créneau des ventes qui tardent.",risk:"Aucune médiane publiée trouvée pour le secteur; offre de condos neufs abondante qui pèse sur les prix."},
+{n:"Ahuntsic (est, bord de l'eau)",f:5,c:2,v:4,p:2,top:1,why:"Clientèle très francophone, familles et professionnels; médiane unifamiliale ≈ 926 k$ (+7 %), en plein dans la cible. Beaucoup de propriétaires de longue date, donc des inscriptions à venir. Peu d'équipes de luxe y concentrent leurs efforts.",risk:"Loin de son bureau; délai moyen ≈ 56 jours."},
+{n:"Rosemont–La Petite-Patrie",f:5,c:3,v:5,p:2,top:1,why:"Gros volume de transactions, clientèle jeune et francophone qui monte en gamme; unifamiliale ≈ 1,1 M$, plex ≈ 950 k$–1 M$, copropriété ≈ 560 k$.",risk:"Ventes de plex en baisse de 24 % au T3 : marché plus négocié."},
+{n:"Verdun (bord de l'eau, Wellington)",f:4,c:3,v:4,p:5,top:1,why:"Francophone, recherché par les jeunes professionnels, à côté du Sud-Ouest; copropriété ≈ 575 k$, maisons rares.",risk:"Inscriptions de copropriétés en hausse de 17 % : concurrence de prix, mais aussi des vendeurs à reprendre."},
+{n:"Villeray (ouest, parc Jarry)",f:4,c:2,v:3,p:2,why:"Francophone, en embourgeoisement, encore peu travaillé par les équipes haut de gamme. Unifamiliale ≈ 718 k$, délai ≈ 38 jours. Porte d'entrée vers Ahuntsic et Rosemont.",risk:"Prix plutôt moyen de gamme; loin de sa base."},
+{n:"Île-des-Sœurs",f:4,c:3,v:3,p:4,top:1,why:"Maisons ≈ 1,23 M$–1,25 M$, environ +18 % sur un an; clientèle aisée, majoritairement francophone; dans le prolongement de Verdun.",risk:"Moins de dix ventes de maisons par trimestre."},
+{n:"Plateau-Mont-Royal / Mile-End",f:4,c:4,v:5,p:3,why:"Très francophone et très liquide; plex ≈ 1,1 M$–1,2 M$, copropriété ≈ 600 k$, délais ≈ 39–47 jours.",risk:"Secteur très courtisé : difficile de s'y démarquer sans budget."},
+{n:"Mercier-Est / Tétreaultville",f:2,c:1,v:3,p:1,why:"Environ 78 % de français seul à la maison, presque pas de concurrence haut de gamme.",risk:"Prix surtout moyen de gamme et loin de sa base."},
+{n:"Cartierville / Bois-de-Saraguay",f:3,c:2,v:2,p:2,why:"Grandes maisons au bord de la rivière des Prairies, à des prix haut-moyen.",risk:"Population plus allophone et peu de ventes."},
+{n:"Notre-Dame-de-Grâce",f:2,c:4,v:4,p:5,why:"Proche de sa base et de son ancien bureau (Monkland); bon volume et prix dans la cible.",risk:"Français seul à la maison ≈ 28 % dans l'arrondissement; beaucoup de courtiers anglophones."},
+{n:"Outremont",f:4,c:5,v:2,p:3,why:"Clientèle francophone d'élite; médiane ≈ 2,2 M$ (+6 %), offre la plus faible. Excellente vitrine d'image.",risk:"Prix au-dessus du haut-moyen, très peu de ventes, territoire tenu par des agences installées."},
+{n:"Ville Mont-Royal",f:3,c:4,v:2,p:3,why:"Médiane ≈ 1,7 M$, délais en baisse; clientèle mixte (≈ 23 % de langue maternelle anglaise).",risk:"Prix en baisse de 3 % et agences locales bien établies."},
+{n:"Westmount",f:2,c:5,v:2,p:5,why:"Son bureau y est, et la médiane ≈ 2,1 M$–2,3 M$ en fait un marché de luxe pur.",risk:"≈ 55 % de langue maternelle anglaise et les courtiers les plus établis de sa propre agence : à garder par le réseau, pas à prospecter."}
+].map(d=>({...d,s:Math.round(35*d.f/5+25*(5-d.c)/4+25*d.v/5+15*d.p/5)})).sort((a,b)=>b.s-a.s);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 document.getElementById('rank').innerHTML=S.map((d,i)=>`<div class="row${d.top?' top':''}"><span>${i+1}</span><span>${esc(d.n)}</span><div class="bar"><i style="width:${d.s}%"></i></div><b>${d.s}</b></div>`).join('');
-document.getElementById('cards').innerHTML=S.map((d,i)=>`<div class="card"><span class="tag">${i+1}. Score ${d.s} · adéquation ${d.f}/5 · concurrence ${d.c}/5 · liquidité ${d.v}/5</span><h3>${esc(d.n)}</h3><p>${esc(d.why)}</p><p class="mut">À surveiller : ${esc(d.risk)}</p></div>`).join('');
+document.getElementById('cards').innerHTML=S.map((d,i)=>`<div class="card"><span class="tag">${i+1}. Score ${d.s} · adéquation ${d.f}/5 · concurrence ${d.c}/5 · liquidité ${d.v}/5 · proximité ${d.p}/5</span><h3>${esc(d.n)}</h3><p>${esc(d.why)}</p><p class="mut">À surveiller : ${esc(d.risk)}</p></div>`).join('');
 const P=[
 ["Outremont","≈ 2 202 000 $ (+6 %)","","","≈ 5 mois d'inventaire","4 derniers trimestres"],
 ["Westmount","≈ 2 135 000 $ (0 %)","","","délais ≈ 97 j selon une source","4 derniers trimestres"],
@@ -154,22 +182,21 @@ const P=[
 ["Rosemont–La Petite-Patrie","≈ 1 138 000 $","≈ 560 000 $ – 563 000 $","≈ 950 000 $ – 1 003 000 $","ventes de plex −24 % (T3)","T2–T3 2026"],
 ["Ahuntsic-Cartierville","≈ 926 000 $ (+7 %)","≈ 412 500 $","≈ 900 000 $","≈ 56 j","T2 2026"],
 ["Villeray","≈ 717 500 $","≈ 497 500 $","","≈ 38 j","12 mois"],
-["Île de Montréal (repère)","779 000 $","476 500 $","","","sept. 2026"]];
+["Sud-Ouest","non publié","non publié","non publié","","à extraire de Centris"],
+["Île de Montréal (repère)","779 000 $","476 500 $ – 483 500 $","910 000 $","","T2–sept. 2026"]];
 document.getElementById('tb').innerHTML=P.map(r=>`<tr>${r.map((c,j)=>`<td${j&&j<4?' class="n"':''}>${esc(c)}</td>`).join('')}</tr>`).join('');
+const L={"Sud-Ouest (Saint-Henri, Pointe-Saint-Charles, Griffintown)":["Sud-Ouest","Sud-Ouest","t",-40,-26],"Ahuntsic (est, bord de l'eau)":["Ahuntsic","Ahuntsic","l",0,0],"Rosemont–La Petite-Patrie":["Rosemont–Petite-Patrie","Rosemont","r",0,0],"Villeray (ouest, parc Jarry)":["Villeray","Villeray","l",0,0],"Verdun (bord de l'eau, Wellington)":["Verdun","Verdun","b",-14,22],"Île-des-Sœurs":["Île-des-Sœurs","IDS","t",46,4],"Plateau-Mont-Royal / Mile-End":["Plateau / Mile-End","Plateau","b",0,0],"Outremont":["Outremont","Outrem.","t",0,0],"Ville Mont-Royal":["Ville Mont-Royal","VMR","t",0,0],"Westmount":["Westmount","Westm.","t",0,0],"Notre-Dame-de-Grâce":["NDG","NDG","t",0,0],"Cartierville / Bois-de-Saraguay":["Cartierville","Cartierv.","r",0,0],"Mercier-Est / Tétreaultville":["Mercier-Est","Mercier-E.","r",0,0]};
 const s=document.getElementById('s');
-const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;const m={l:44,r:16,t:16,b:40};const small=W<520;
+const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;const m={l:44,r:16,t:16,b:40};const small=W<520,k=W/700;
 const x=c=>m.l+(c-0.5)/5*(W-m.l-m.r),y=f=>H-m.b-(f-1.3)/4.2*(H-m.t-m.b);
-const jit={"Ahuntsic (est, bord de l'eau)":[-6,-6],"Villeray (ouest, parc Jarry)":[6,10],"Rosemont–La Petite-Patrie":[0,0],"Verdun (bord de l'eau, Wellington)":[-24,16],"Île-des-Sœurs":[24,-16],"Plateau-Mont-Royal / Mile-End":[0,0],"Outremont":[0,0],"Ville Mont-Royal":[0,0],"Westmount":[0,0],"Notre-Dame-de-Grâce":[0,0]};
-let g=`<rect x="${m.l}" y="${m.t}" width="${(x(3.5)-m.l)}" height="${y(3.5)-m.t}" fill="var(--sup)"/>`;
+let g=`<rect x="${m.l}" y="${m.t}" width="${x(3.5)-m.l}" height="${y(3.5)-m.t}" fill="var(--sup)"/>`;
 g+=`<text x="${m.l+8}" y="${m.t+18}" font-size="12" fill="var(--acc)" font-family="Archivo">Zone d'occasion</text>`;
 g+=`<line x1="${m.l}" y1="${H-m.b}" x2="${W-m.r}" y2="${H-m.b}" stroke="var(--ink)"/><line x1="${m.l}" y1="${m.t}" x2="${m.l}" y2="${H-m.b}" stroke="var(--ink)"/>`;
 g+=`<text x="${m.l}" y="${H-12}" font-size="12" fill="var(--mut)" font-family="Archivo">Peu de concurrence</text><text x="${W-m.r}" y="${H-12}" font-size="12" fill="var(--mut)" text-anchor="end" font-family="Archivo">Très concurrentiel</text>`;
-g+=`<text transform="translate(16 ${(H)/2}) rotate(-90)" font-size="12" fill="var(--mut)" text-anchor="middle" font-family="Archivo">Adéquation clientèle →</text>`;
-const L={"Ahuntsic (est, bord de l'eau)":["Ahuntsic","Ahuntsic","r"],"Rosemont–La Petite-Patrie":["Rosemont–Petite-Patrie","Rosemont","r"],"Villeray (ouest, parc Jarry)":["Villeray","Villeray","r"],"Verdun (bord de l'eau, Wellington)":["Verdun","Verdun","b"],"Île-des-Sœurs":["Île-des-Sœurs","IDS","t"],"Plateau-Mont-Royal / Mile-End":["Plateau / Mile-End","Plateau","b"],"Outremont":["Outremont","Outrem.","t"],"Ville Mont-Royal":["Ville Mont-Royal","VMR","t"],"Westmount":["Westmount","Westm.","t"],"Notre-Dame-de-Grâce":["NDG","NDG","t"],"Cartierville / Bois-de-Saraguay":["Cartierville","Cartierv.","r"],"Mercier-Est / Tétreaultville":["Mercier-Est","Mercier-E.","r"]};
-const short=n=>n.split(/[ (\/–]/)[0].replace("Notre-Dame-de-Grâce","NDG").replace("Mercier-Est","Mercier-Est");
-S.slice().reverse().forEach(d=>{const j=jit[d.n]||[0,0];const cx=x(d.c)+j[0]*(W/700),cy=y(d.f)+j[1];const r=(small?5:7)+d.v*(small?2.4:3.6);
+g+=`<text transform="translate(16 ${H/2}) rotate(-90)" font-size="12" fill="var(--mut)" text-anchor="middle" font-family="Archivo">Adéquation clientèle →</text>`;
+S.slice().reverse().forEach(d=>{const o=L[d.n];const cx=x(d.c)+o[3]*k,cy=y(d.f)+o[4]*Math.min(1,k);const r=(small?5:7)+d.v*(small?2.4:3.6);
 g+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${d.top?'var(--acc)':'var(--mid)'}" fill-opacity="${d.top?.85:.45}" stroke="var(--bg)" stroke-width="1.5"/>`;
-const lab=L[d.n]?.[small?1:0]||short(d.n);const p=L[d.n]?.[2]||'r';
+const lab=o[small?1:0],p=o[2];
 const tx=p=='r'?cx+r+4:p=='l'?cx-r-4:cx,ty=p=='t'?cy-r-6:p=='b'?cy+r+15:cy+4,an=p=='r'?'start':p=='l'?'end':'middle';
 g+=`<text x="${tx}" y="${ty}" font-size="${small?11:12.5}" text-anchor="${an}" fill="var(--ink)" font-family="Archivo" font-weight="${d.top?600:400}" paint-order="stroke" stroke="var(--bg)" stroke-width="3">${esc(lab)}</text>`;});
 s.innerHTML=g;};
