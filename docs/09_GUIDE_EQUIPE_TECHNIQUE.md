@@ -50,6 +50,7 @@ Les fichiers qui comptent :
 | `docker-compose.yml` | Les 3 services : `app`, `db` (PostgreSQL 16) et `caddy` |
 | `Dockerfile` | Construction de l'application |
 | `deploy/Caddyfile` | HTTPS automatique (Let's Encrypt) et redirection vers l'application |
+| `docker-compose.existing-proxy.yml`, `deploy/nginx.conf`, `deploy/apache.conf` | Si notre VPS a déjà un serveur web (étape 4 bis) |
 | `.env.selfhost.example` | Le modèle de configuration à copier en `.env` |
 | `docs/08_SELF_HOSTING.md` | La référence complète (mises à jour, sauvegardes, restauration) |
 
@@ -77,6 +78,23 @@ openssl rand -base64 48
 | `AI_PROVIDER` / `AI_API_KEY` | Laissez `none` pour l'instant. Si je vous donne une clé Anthropic : `AI_PROVIDER=anthropic` et `AI_API_KEY=<la clé>`. |
 
 ⚠️ N'envoyez jamais le contenu du `.env` par courriel ou par clavardage. Mettez-le dans notre gestionnaire de mots de passe.
+
+## 4 bis. Notre VPS héberge déjà d'autres sites ?
+
+On installe ça sur le VPS qu'on a déjà. S'il fait déjà tourner un serveur web (Nginx, Apache, Plesk, cPanel/WHM…), les ports 80/443 sont occupés. Dans ce cas, **on ne lance pas Caddy** : l'application écoute seulement en local, et notre serveur web lui transmet `aiassistant.utilmo.com`.
+
+1. Au lieu de `docker compose up -d --build`, utilisez la variante prévue pour ça :
+   ```bash
+   docker compose -f docker-compose.existing-proxy.yml up -d --build
+   ```
+   L'application écoute sur `127.0.0.1:8080`, jamais exposée directement. Si le port 8080 est déjà pris, ajoutez `APP_PORT=8081` (par exemple) dans le `.env`.
+2. Ajoutez le site `aiassistant.utilmo.com` à notre serveur web, avec le certificat (Let's Encrypt / certbot) :
+   - **Nginx** : modèle prêt dans `deploy/nginx.conf`, puis `sudo certbot --nginx -d aiassistant.utilmo.com` ;
+   - **Apache** : modèle dans `deploy/apache.conf`, puis `sudo certbot --apache -d aiassistant.utilmo.com` ;
+   - **Plesk / cPanel** : créez le sous-domaine, activez Let's Encrypt, puis un « proxy inverse » vers `http://127.0.0.1:8080`, en transmettant les en-têtes `Host`, `X-Forwarded-For` et `X-Forwarded-Proto`.
+3. Pour toutes les commandes qui suivent (journaux, mises à jour, sauvegardes), ajoutez `-f docker-compose.existing-proxy.yml` après `docker compose`.
+
+Le reste du guide est identique. Il faut quand même que Docker puisse tourner sur le VPS (accès root) : un hébergement mutualisé sans accès root ne suffit pas.
 
 ## 5. Le démarrage
 
