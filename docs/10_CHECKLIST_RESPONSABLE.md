@@ -3,7 +3,7 @@
 L'équipe technique s'occupe du serveur (guide : `09_GUIDE_EQUIPE_TECHNIQUE.md`). Voici ce qui reste de votre côté.
 
 ## Avant la mise en ligne
-- [ ] Transmettre à l'équipe : l'archive `utilmo-assistant-immobilier.zip` (ou l'accès GitHub) et le guide `09_GUIDE_EQUIPE_TECHNIQUE.md`.
+- [ ] Envoyer à l'équipe : l'archive `utilmo-assistant-immobilier.zip` (ou l'accès GitHub) et le guide `09_GUIDE_EQUIPE_TECHNIQUE.md`.
 - [ ] Décider pour l'IA :
   - **Guidé seulement** (aucun coût) → rien à faire ;
   - **Intelligent** → créer une clé API sur console.anthropic.com (avec une limite de dépenses mensuelle) et la remettre **directement** à l'équipe pour le `.env` (jamais dans un clavardage).
